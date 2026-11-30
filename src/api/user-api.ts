@@ -1,7 +1,7 @@
 import { apiClient } from "./api-client";
 import { fetchAllPages } from "./fetch-all-pages";
 import type { ApiSuccess } from "../types/api";
-import type { CreateUserPayload, TeamMember, UpdateUserPayload, UserTerritorySummary } from "../types/user";
+import type { CreateUserPayload, TeamMember, UpdateUserPayload, UserTerritoryInput, UserTerritorySummary } from "../types/user";
 
 // Every caller wants the complete roster (owner pickers, assignment rules,
 // People list, report filters) - never a partial page.
@@ -25,6 +25,24 @@ export async function getNextEmployeeCode(): Promise<string> {
 export async function listTerritories(userId?: string): Promise<UserTerritorySummary[]> {
   const response = await apiClient.get<ApiSuccess<UserTerritorySummary[]>>("/users/territories", { params: { userId } });
   return response.data.data;
+}
+
+export interface AccountAvailability {
+  email: { taken: boolean; takenBy?: string };
+  mobile: { taken: boolean; takenBy?: string };
+}
+
+// Whether an email / mobile is already on another account (excludeUserId =
+// the person being edited).
+export async function checkAvailability(params: { email?: string; mobile?: string; excludeUserId?: string }): Promise<AccountAvailability> {
+  const response = await apiClient.get<ApiSuccess<AccountAvailability>>("/users/availability", { params });
+  return response.data.data;
+}
+
+// How many pincodes these locations cover - before saving them.
+export async function previewTerritories(territories: UserTerritoryInput[], signal?: AbortSignal): Promise<number> {
+  const response = await apiClient.post<ApiSuccess<{ pincodeCount: number }>>("/users/territories/preview", { territories }, { signal });
+  return response.data.data.pincodeCount;
 }
 
 export async function updateUser(id: string, payload: UpdateUserPayload): Promise<TeamMember> {

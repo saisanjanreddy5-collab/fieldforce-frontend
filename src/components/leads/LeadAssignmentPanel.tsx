@@ -7,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useHasPermission } from "../../hooks/use-permission";
 import { errorMessageFrom } from "../../utils/api-error";
 import { SendToFieldAction } from "./SendToFieldAction";
+import { FieldAssignDialog } from "./FieldAssignDialog";
 import { NextStepSlot } from "./NextStepSlot";
 import { candidateOptions, renderCandidateOption } from "./candidate-options";
 import { FLC_STAGE, NEW_STAGE, SLC_STAGE } from "../../utils/lead-constants";
@@ -59,12 +60,17 @@ export function LeadAssignmentPanel({ lead, onChanged, variant }: LeadAssignment
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);
   const [reassigning, setReassigning] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  // A lead already in Field Sales is reassigned through the ranked field
+  // team (closest, available, least busy first); a Call Center stage lead
+  // through the simple picker below.
+  const [fieldReassignOpen, setFieldReassignOpen] = useState(false);
+  const isCallingStage = Boolean(CALLING_TIER_STAGES[lead.status]);
 
   if (variant === "nextStep") {
     if (canSendToField && lead.status === "Qualified" && lead.ownerRole !== "agent" && lead.inOwnerScope) {
       return (
         <NextStepSlot>
-          <SendToFieldAction leadId={lead.id} size="small" onDone={onChanged} />
+          <SendToFieldAction lead={lead} size="small" onDone={onChanged} />
         </NextStepSlot>
       );
     }
@@ -117,9 +123,7 @@ export function LeadAssignmentPanel({ lead, onChanged, variant }: LeadAssignment
   const reassignContent = (
     <div style={{ width: 340, maxWidth: "calc(100vw - 32px)", display: "flex", flexDirection: "column", gap: 8 }}>
       <Text type="secondary" style={{ fontSize: 12 }}>
-        {CALLING_TIER_STAGES[lead.status]
-          ? "Any active Call Center Executive can take this lead."
-          : "Only field employees who cover this lead's pincode are listed."}
+        Any active Call Center Executive can take this lead.
       </Text>
       <Select
         loading={candidatesLoading}
@@ -145,7 +149,24 @@ export function LeadAssignmentPanel({ lead, onChanged, variant }: LeadAssignment
 
   return (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      {canReassign && lead.inOwnerScope && (
+      {canReassign && lead.inOwnerScope && !isCallingStage && (
+        <>
+          <Button size="small" icon={<UserSwitchOutlined />} onClick={() => setFieldReassignOpen(true)}>
+            Reassign
+          </Button>
+          <FieldAssignDialog
+            lead={lead}
+            mode="reassign"
+            open={fieldReassignOpen}
+            onClose={() => setFieldReassignOpen(false)}
+            onDone={(updated) => {
+              setFieldReassignOpen(false);
+              onChanged(updated);
+            }}
+          />
+        </>
+      )}
+      {canReassign && lead.inOwnerScope && isCallingStage && (
         <Popover
           content={reassignContent}
           open={reassignOpen}

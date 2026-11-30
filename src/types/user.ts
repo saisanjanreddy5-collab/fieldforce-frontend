@@ -1,7 +1,5 @@
 export type UserStatus = "active" | "on_leave" | "onboarding" | "exited";
 
-export type OperationType = "COCO" | "FOFO" | "Both";
-
 export interface TeamMember {
   id: string;
   name: string;
@@ -25,10 +23,9 @@ export interface TeamMember {
   officeId: string | null;
   divisionChannelId: string | null;
   customerCategoryId: string | null;
-  // Field employees only - which store type(s) they cover and the pincodes
-  // they personally service (more than one person can share a pincode on
-  // purpose, so a lead can be swapped between them).
-  operationType: OperationType | null;
+  // Field employees only - the pincodes they service, filled from their
+  // locations (more than one person can share a pincode on purpose, so a
+  // lead can be swapped between them).
   pincodes: string[];
   // The locations they cover - their pincodes are filled from these.
   territories: UserTerritory[];
@@ -80,7 +77,6 @@ export interface CreateUserPayload {
   employeeCode?: string;
   status?: UserStatus;
   levelId?: string;
-  operationType?: OperationType;
   pincodes?: string[];
   territories?: UserTerritoryInput[];
 }
@@ -96,7 +92,6 @@ export interface UpdateUserPayload {
   status?: UserStatus;
   levelId?: string;
   isActive?: boolean;
-  operationType?: OperationType | "";
   pincodes?: string[];
   territories?: UserTerritoryInput[];
 }

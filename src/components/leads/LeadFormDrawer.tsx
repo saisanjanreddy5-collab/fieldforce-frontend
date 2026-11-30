@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Tabs, Typography, Upload, message } from "antd";
+import { App, Button, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Tabs, Typography, Upload } from "antd";
 import {
   BankOutlined,
   ContactsOutlined,
@@ -17,10 +17,8 @@ import {
 import dayjs from "dayjs";
 import * as leadApi from "../../api/lead-api";
 import * as leadDocumentApi from "../../api/lead-document-api";
-import * as salesTeamApi from "../../api/sales-team-api";
 import * as userApi from "../../api/user-api";
 import type { CreateLeadPayload, Lead } from "../../types/lead";
-import type { State } from "../../types/sales-team";
 import type { TeamMember } from "../../types/user";
 import { useLeadCategories } from "../../hooks/use-lead-categories";
 import { useLeadInquiryOptions } from "../../hooks/use-lead-inquiry-options";
@@ -28,6 +26,7 @@ import { useLeadDuplicateCheck } from "../../hooks/use-lead-duplicate-check";
 import { useAuth } from "../../context/AuthContext";
 import { DuplicateLeadNotice } from "./DuplicateLeadNotice";
 import { errorMessageFrom, fieldErrorsFrom } from "../../utils/api-error";
+import { LeadLocationInput, leadLocationRule, locationPayload, type LeadLocationValue } from "./LeadLocationInput";
 import { emailRules, normalizeEmail, suggestEmailDomainFix } from "../../utils/email-typo-check";
 import { FormSection, FormSectionFullWidth } from "./FormSection";
 import { ConsentTab } from "./tabs/ConsentTab";
@@ -60,8 +59,7 @@ interface FormValues {
   email?: string;
   website?: string;
   preferredLanguage?: string;
-  pincode?: string;
-  stateId?: string;
+  location?: LeadLocationValue;
   addressLine1?: string;
   addressLine2?: string;
   territory?: string;
@@ -136,7 +134,7 @@ type TabKey = (typeof TAB_KEYS)[number];
 // - whichever tab it's actually on - can be routed back to the right pane.
 const TAB_FIELDS: Record<TabKey, (keyof FormValues)[]> = {
   customer: ["fullName", "contactName", "profession", "startDate", "qualifiedPerson", "financialStatus", "prospectStatus", "category", "leadScore", "ownerId"],
-  contact: ["phone", "altPhone", "email", "website", "preferredLanguage", "pincode", "stateId", "territory", "addressLine1", "addressLine2"],
+  contact: ["phone", "altPhone", "email", "website", "preferredLanguage", "location", "territory", "addressLine1", "addressLine2"],
   inquiry: ["captureChannel", "companyName", "expectedValue", "inquiryCategory", "inquiryCategoryOther", "inquirySource", "inquirySourceOther", "utmTags", "receivedAt", "internalNotes", "rmRemark", "lgRemark"],
   store: ["hasStoreLocation", "storeName", "storeAddress", "storePincode", "storeCity", "storeState", "carpetArea", "frontage", "ownership", "investmentCapacity", "existingBusiness", "expectedOpening", "gstNumber", "panNumber", "drugLicenceNumber", "fssaiNumber"],
   consent: ["consentCaptured", "consentMethod", "consentPurposes", "consentEvidenceRef", "consentNotes"],
@@ -150,6 +148,8 @@ for (const tab of TAB_KEYS) {
 }
 
 export function LeadFormDrawer({ open, lead, onClose, onSaved }: LeadFormDrawerProps) {
+  // Theme-aware toasts (the static message() ignores the app theme).
+  const { message } = App.useApp();
   // Fetched when the drawer first opens, not with the page behind it.
   const { categories } = useLeadCategories(open);
   const { categoryOptions, sourceOptions, loading: inquiryOptionsLoading } = useLeadInquiryOptions(open);
@@ -180,14 +180,6 @@ export function LeadFormDrawer({ open, lead, onClose, onSaved }: LeadFormDrawerP
     savedEmail: lead?.email,
   });
 
-  // Flat list, not region-filtered - the state itself (not which zone it's
-  // in) is what assignment_rules actually matches a new lead's owner
-  // against, so there's no reason to make a person pick a region first.
-  const [states, setStates] = useState<State[]>([]);
-  useEffect(() => {
-    if (!open) return;
-    salesTeamApi.listStates().then(setStates).catch(() => setStates([]));
-  }, [open]);
 
 
   // Create-only (see the "Assign to Call Center Executive" field below) -
@@ -221,8 +213,12 @@ export function LeadFormDrawer({ open, lead, onClose, onSaved }: LeadFormDrawerP
         email: lead.email ?? undefined,
         website: lead.website ?? undefined,
         preferredLanguage: lead.preferredLanguage ?? undefined,
-        pincode: lead.pincode ?? undefined,
-        stateId: lead.stateId ?? undefined,
+        location: {
+          pincode: lead.pincode ?? undefined,
+          areaId: lead.areaId ?? undefined,
+          districtId: lead.districtId ?? undefined,
+          stateId: lead.stateId ?? undefined,
+        },
         addressLine1: lead.addressLine1 ?? undefined,
         addressLine2: lead.addressLine2 ?? undefined,
         territory: lead.territory ?? undefined,
@@ -321,8 +317,7 @@ export function LeadFormDrawer({ open, lead, onClose, onSaved }: LeadFormDrawerP
       email: values.email,
       website: values.website,
       preferredLanguage: values.preferredLanguage,
-      pincode: values.pincode,
-      stateId: values.stateId,
+      ...locationPayload(values.location),
       addressLine1: values.addressLine1,
       addressLine2: values.addressLine2,
       territory: values.territory,
@@ -394,8 +389,10 @@ export function LeadFormDrawer({ open, lead, onClose, onSaved }: LeadFormDrawerP
       const firstEntry = backendErrors ? Object.entries(backendErrors)[0] : undefined;
       if (firstEntry) {
         const [firstField, firstMessages] = firstEntry;
-        form.setFields(Object.entries(backendErrors!).map(([name, errors]) => ({ name: name as keyof FormValues, errors })));
-        goToFieldsOwningTab(firstField);
+        // Pincode / area / city / state errors all belong to the one Location field.
+        const asField = (name: string) => (["pincode", "areaId", "districtId", "stateId"].includes(name) ? "location" : name);
+        form.setFields(Object.entries(backendErrors!).map(([name, errors]) => ({ name: asField(name) as keyof FormValues, errors })));
+        goToFieldsOwningTab(asField(firstField));
         message.error(firstMessages[0] ?? "Failed to save lead");
       } else {
         message.error(errorMessageFrom(err, "Failed to save lead"));
@@ -642,20 +639,10 @@ export function LeadFormDrawer({ open, lead, onClose, onSaved }: LeadFormDrawerP
                   </FormSection>
 
                   <FormSection icon={<EnvironmentOutlined />} iconColor="#eda100" title="Address" description="Where this lead is located">
-                    <Form.Item name="pincode" label="PinCode" rules={[{ pattern: /^\d{6}$/, message: "Enter a valid 6-digit pincode" }]}>
-                      <Input maxLength={6} />
-                    </Form.Item>
-                    <Form.Item
-                      name="stateId"
-                      label="State"
-                      tooltip="Drives automatic owner assignment for new leads (Settings > Assignment rules)"
-                    >
-                      <Select
-                        allowClear
-                        showSearch={{ optionFilterProp: "label" }}
-                        placeholder="Select a state"
-                        options={states.map((s) => ({ value: s.id, label: s.name }))}
-                      />
+                    {/* Pincode first: area, city and state fill themselves in. The
+                        city is what later picks the right field person. */}
+                    <Form.Item name="location" label="Location" rules={[leadLocationRule()]} style={{ gridColumn: "1 / -1" }}>
+                      <LeadLocationInput />
                     </Form.Item>
                     <Form.Item name="territory" label="Territory">
                       <Input placeholder="e.g. AP South · Guntur" />
