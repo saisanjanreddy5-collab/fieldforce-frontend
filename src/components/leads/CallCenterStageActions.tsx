@@ -9,6 +9,7 @@ import { useHasPermission } from "../../hooks/use-permission";
 import { errorMessageFrom } from "../../utils/api-error";
 import { FLC_STAGE, NEW_STAGE, SLC_STAGE } from "../../utils/lead-constants";
 import { NextStepSlot } from "./NextStepSlot";
+import { LeadLocationPrompt } from "./LeadLocationPrompt";
 
 // Which tier a lead escalates to next, and what to call it - null for SLC,
 // since that tier's own "next step" is the existing Qualify action below,
@@ -59,6 +60,8 @@ export function CallCenterStageActions({ lead, onChanged, variant }: CallCenterS
   const [qualifying, setQualifying] = useState(false);
   const [escalating, setEscalating] = useState(false);
   const [startingFlc, setStartingFlc] = useState(false);
+  // Qualifying needs the lead's city - asked for here when it's missing.
+  const [askLocation, setAskLocation] = useState(false);
 
   const nextTier = NEXT_TIER[lead.status];
   const isSlc = lead.status === SLC_STAGE;
@@ -105,7 +108,11 @@ export function CallCenterStageActions({ lead, onChanged, variant }: CallCenterS
     }
   };
 
-  const handleQualify = async () => {
+  const handleQualify = async (withCity = Boolean(lead.districtId)) => {
+    if (!withCity) {
+      setAskLocation(true);
+      return;
+    }
     setQualifying(true);
     try {
       const updated = await leadApi.qualifyLead(lead.id);
@@ -167,9 +174,20 @@ export function CallCenterStageActions({ lead, onChanged, variant }: CallCenterS
     if (canQualify && isSlc) {
       return (
         <NextStepSlot>
-          <Button size="small" type="primary" loading={qualifying} onClick={handleQualify}>
+          <Button size="small" type="primary" loading={qualifying} onClick={() => handleQualify()}>
             Mark Qualified
           </Button>
+          <LeadLocationPrompt
+            lead={lead}
+            open={askLocation}
+            actionLabel="mark this lead Qualified"
+            onCancel={() => setAskLocation(false)}
+            onSaved={(updated) => {
+              setAskLocation(false);
+              onChanged(updated);
+              handleQualify(true);
+            }}
+          />
         </NextStepSlot>
       );
     }

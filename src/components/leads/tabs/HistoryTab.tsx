@@ -108,6 +108,16 @@ const AUDIT_ICON: Record<string, React.ReactNode> = {
 // Reads naturally after an actor's name ("Priya escalated this lead") -
 // built from audit_log's own `action` key rather than parsing its `summary`
 // text, which carries the lead's name and doesn't make a clean sentence.
+// What follows the actor's name. A field hand-off carries its own reason
+// ("sent this lead to Field Sales - Covers pincode 560048 · 3 open leads"),
+// which says more than the generic "reassigned the salesperson".
+function auditVerb(event: { action: string; summary: string }): string {
+  if (event.action === "owner_reassigned" && /^(sent this lead to Field Sales|reassigned the salesperson) - /.test(event.summary)) {
+    return event.summary;
+  }
+  return AUDIT_VERB[event.action] ?? event.summary;
+}
+
 const AUDIT_VERB: Record<string, string> = {
   escalated: "escalated this lead",
   status_changed: "changed the stage",
@@ -358,7 +368,7 @@ function AuditEntry({ event }: { event: AuditEvent }) {
   if (NOTE_UPDATE_ACTIONS.has(event.action)) {
     return (
       <EntryShell node={AUDIT_ICON[event.action] ?? <FileTextOutlined />} nodeBg={FILTER_DOT_COLOR.audit} time={formatDateTime(event.createdAt)}>
-        <Actor name={event.actorName} trailing={AUDIT_VERB[event.action] ?? event.summary} />
+        <Actor name={event.actorName} trailing={auditVerb(event)} />
         {event.newValue && (
           <div
             style={{
@@ -383,7 +393,7 @@ function AuditEntry({ event }: { event: AuditEvent }) {
 
   return (
     <EntryShell node={AUDIT_ICON[event.action] ?? <SwapOutlined />} nodeBg={FILTER_DOT_COLOR.audit} time={formatDateTime(event.createdAt)}>
-      <Actor name={event.actorName} trailing={AUDIT_VERB[event.action] ?? event.summary} />
+      <Actor name={event.actorName} trailing={auditVerb(event)} />
       {SINGLE_VALUE_ACTIONS.has(event.action) ? (
         (event.newValue || event.oldValue) && (
           <div style={{ marginTop: 8 }}>

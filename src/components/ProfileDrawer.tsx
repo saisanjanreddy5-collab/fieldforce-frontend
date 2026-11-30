@@ -201,8 +201,19 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Text style={{ fontSize: 13, fontWeight: 500, color: appTokens.textPrimary }}>
-                  {user.smartfloAgentNumber ?? "Not set"}
+                {/* With no number of their own, calls ring their Mobile -
+                    say so, rather than a misleading "Not set". */}
+                <Text style={{ fontSize: 13, fontWeight: 500, color: appTokens.textPrimary, textAlign: "right" }}>
+                  {user.smartfloAgentNumber ? (
+                    user.smartfloAgentNumber
+                  ) : user.mobile ? (
+                    <>
+                      {user.mobile}
+                      <span style={{ display: "block", fontSize: 11.5, fontWeight: 400, color: appTokens.textTertiary }}>your mobile</span>
+                    </>
+                  ) : (
+                    "Not set"
+                  )}
                 </Text>
                 <Button size="small" type="text" icon={<EditOutlined />} onClick={() => setEditingNumber(true)} />
               </div>
@@ -211,7 +222,7 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
         </div>
 
         <Text style={{ fontSize: 11.5, color: appTokens.textTertiary }}>
-          This is your own calling number, used when you click Call on a lead. You can change it yourself any time - no need to ask an admin.
+          The number your phone is rung on when you click Call on a lead - your mobile unless you set a different one here. You can change it yourself any time, no need to ask an admin.
         </Text>
 
         <div style={{ marginTop: 24, paddingTop: 16, borderTop: `1px solid ${appTokens.borderLight}` }}>

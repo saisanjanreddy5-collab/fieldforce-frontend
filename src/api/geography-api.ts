@@ -20,6 +20,7 @@ export interface City {
   id: string;
   name: string;
   stateId: string;
+  stateName: string;
 }
 
 // One post office: its name and pincode, under a city and state.
@@ -35,12 +36,40 @@ export interface Area {
   stateName: string;
 }
 
-export async function listCities(stateId: string): Promise<City[]> {
-  const response = await apiClient.get<ApiSuccess<{ cities: City[] }>>("/geography/cities", { params: { stateId } });
+// Every city of the given states, sorted by state then name.
+export async function listCities(stateIds: string[]): Promise<City[]> {
+  if (stateIds.length === 0) return [];
+  const response = await apiClient.get<ApiSuccess<{ cities: City[] }>>("/geography/cities", {
+    params: { stateIds: stateIds.join(",") },
+  });
   return response.data.data.cities;
 }
 
-export async function listAreas(cityId: string): Promise<Area[]> {
-  const response = await apiClient.get<ApiSuccess<{ areas: Area[] }>>("/geography/areas", { params: { cityId } });
+// Every area (post office) with this pincode, each with its city and state.
+// Empty = not a pincode in the India Post data.
+export async function areasForPincode(pincode: string, signal?: AbortSignal): Promise<Area[]> {
+  const response = await apiClient.get<ApiSuccess<{ areas: Area[]; total: number }>>("/geography/areas", { params: { pincode }, signal });
   return response.data.data.areas;
+}
+
+// One page of areas in the given cities, optionally matching a name or
+// pincode, plus how many match in total.
+export async function searchAreas(params: {
+  cityIds: string[];
+  search?: string;
+  page?: number;
+  limit: number;
+  signal?: AbortSignal;
+}): Promise<{ areas: Area[]; total: number }> {
+  if (params.cityIds.length === 0) return { areas: [], total: 0 };
+  const response = await apiClient.get<ApiSuccess<{ areas: Area[]; total: number }>>("/geography/areas", {
+    params: {
+      cityIds: params.cityIds.join(","),
+      search: params.search?.trim() || undefined,
+      page: params.page ?? 1,
+      limit: params.limit,
+    },
+    signal: params.signal,
+  });
+  return response.data.data;
 }

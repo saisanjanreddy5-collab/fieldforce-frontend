@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Col, Descriptions, Progress, Row, Tag, Typography, message } from "antd";
 import type { Lead, LeadConsent } from "../../../types/lead";
 import * as leadApi from "../../../api/lead-api";
-import * as salesTeamApi from "../../../api/sales-team-api";
 import { formatCompactCurrency, formatDate } from "../../../utils/lead-format";
 import { appTokens } from "../../../utils/design-system";
 import { useHasPermission } from "../../../hooks/use-permission";
@@ -40,6 +39,8 @@ const SECTION_FIELDS: Record<string, (keyof Lead)[]> = {
     "website",
     "preferredLanguage",
     "pincode",
+    "areaId",
+    "districtId",
     "stateId",
     "addressLine1",
     "addressLine2",
@@ -114,20 +115,6 @@ function countFilled(lead: Lead, fields: (keyof Lead)[]): number {
   }).length;
 }
 
-// State names for the Contact section's State row - fetched once per page
-// load and shared by every lead opened, not refetched per lead.
-let statesPromise: Promise<Map<string, string>> | null = null;
-function loadStateNames(): Promise<Map<string, string>> {
-  statesPromise ??= salesTeamApi
-    .listStates()
-    .then((states) => new Map(states.map((s) => [s.id, s.name])))
-    .catch(() => {
-      statesPromise = null; // try again next time rather than caching a failure
-      return new Map<string, string>();
-    });
-  return statesPromise;
-}
-
 function yesNo(value: boolean | null): string {
   if (value === null) return "-";
   return value ? "Yes" : "No";
@@ -148,16 +135,6 @@ export function OverviewTab({ lead }: OverviewTabProps) {
   const [activeSection, setActiveSection] = useState<string>("customer");
   const [consent, setConsent] = useState<LeadConsent | null>(null);
   const [consentLoaded, setConsentLoaded] = useState(!canViewConsent);
-  const [stateNames, setStateNames] = useState<Map<string, string>>(new Map());
-
-  useEffect(() => {
-    if (!lead.stateId) return;
-    let alive = true;
-    loadStateNames().then((names) => alive && setStateNames(names));
-    return () => {
-      alive = false;
-    };
-  }, [lead.stateId]);
 
   // Fetched once here (not inside ConsentTab) so the synopsis count and the
   // Consent section itself share the same data - see ConsentTab's `consent`
@@ -280,8 +257,10 @@ export function OverviewTab({ lead }: OverviewTabProps) {
             <Descriptions.Item label="Email">{lead.email ?? "-"}</Descriptions.Item>
             <Descriptions.Item label="Website">{lead.website ?? "-"}</Descriptions.Item>
             <Descriptions.Item label="Preferred Language">{lead.preferredLanguage ?? "-"}</Descriptions.Item>
-            <Descriptions.Item label="PinCode">{lead.pincode ?? "-"}</Descriptions.Item>
-            <Descriptions.Item label="State">{lead.stateId ? (stateNames.get(lead.stateId) ?? "…") : "-"}</Descriptions.Item>
+            <Descriptions.Item label="Pincode">{lead.pincode ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="Area">{lead.areaName ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="City">{lead.cityName ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="State">{lead.stateName ?? "-"}</Descriptions.Item>
             <Descriptions.Item label="Address">
               {[lead.addressLine1, lead.addressLine2].filter(Boolean).join(", ") || "-"}
             </Descriptions.Item>

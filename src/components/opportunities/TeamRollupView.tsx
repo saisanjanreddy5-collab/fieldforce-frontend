@@ -1,22 +1,16 @@
-import { Avatar, Empty, Progress, Skeleton, Typography } from "antd";
+import { Avatar, Empty, Skeleton, Typography } from "antd";
 import type { TeamRollupGroup, TeamRollupPerson } from "../../types/team-rollup";
 import { formatCompactCurrency, initials } from "../../utils/lead-format";
 import { appTokens, avatarGradient } from "../../utils/design-system";
 
 const { Text, Title } = Typography;
 
-function attainmentColor(percent: number): string {
-  if (percent >= 100) return appTokens.success;
-  if (percent >= 60) return appTokens.warning;
-  return appTokens.danger;
-}
-
 function PersonRow({ person }: { person: TeamRollupPerson }) {
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "1fr 90px 120px 180px",
+        gridTemplateColumns: "1fr 90px 120px",
         gap: 12,
         alignItems: "center",
         padding: "10px 18px",
@@ -40,21 +34,6 @@ function PersonRow({ person }: { person: TeamRollupPerson }) {
       <Text strong style={{ fontSize: 13, color: appTokens.textPrimary }}>
         {formatCompactCurrency(person.pipeline)}
       </Text>
-      {person.quota ? (
-        <div>
-          <Progress
-            percent={Math.min(person.quota.attainmentPercent, 100)}
-            showInfo={false}
-            size="small"
-            strokeColor={attainmentColor(person.quota.attainmentPercent)}
-          />
-          <Text style={{ fontSize: 11, color: attainmentColor(person.quota.attainmentPercent), fontWeight: 600 }}>
-            {person.quota.attainmentPercent}% of {formatCompactCurrency(person.quota.targetAmount)}
-          </Text>
-        </div>
-      ) : (
-        <Text style={{ fontSize: 11.5, color: appTokens.textTertiary, fontStyle: "italic" }}>No target set this month</Text>
-      )}
     </div>
   );
 }

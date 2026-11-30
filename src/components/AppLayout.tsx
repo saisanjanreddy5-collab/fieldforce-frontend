@@ -72,13 +72,18 @@ export function AppLayout() {
     [hasPermission]
   );
 
-  // Whichever module the current route belongs to - falls back to "CRM"
-  // only for a path with no matching nav leaf (shouldn't normally happen,
-  // since every real route is listed in nav-config.tsx).
-  const currentModuleLabel = useMemo(
-    () => ALL_NAV_LEAVES.find((item) => item.path === location.pathname)?.label ?? "CRM",
+  // Whichever module the current route belongs to - its own page or a page
+  // under it (/sales-force-management/people/<id> is still Sales force
+  // management). The longest matching path wins. Falls back to "CRM" only
+  // for a path with no matching nav leaf.
+  const currentLeaf = useMemo(
+    () =>
+      ALL_NAV_LEAVES.filter((item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)).sort(
+        (a, b) => b.path.length - a.path.length
+      )[0],
     [location.pathname]
   );
+  const currentModuleLabel = currentLeaf?.label ?? "CRM";
 
   // The Microsoft OAuth round-trip lands back here (the app root) regardless
   // of which page Connect was opened from, since AppLayout is mounted for
@@ -102,7 +107,7 @@ export function AppLayout() {
       theme="dark"
       mode="inline"
       inlineCollapsed={inlineCollapsed}
-      selectedKeys={[location.pathname]}
+      selectedKeys={[currentLeaf?.path ?? location.pathname]}
       items={menuItems}
       onClick={({ key }) => {
         const externalUrl = ALL_NAV_LEAVES.find((item) => item.path === key)?.externalUrl;

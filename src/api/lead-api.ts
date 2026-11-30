@@ -138,7 +138,6 @@ export interface SwapCandidate {
   id: string;
   name: string;
   email: string;
-  operationType?: string | null;
 }
 
 export async function logCallDisposition(
@@ -177,6 +176,33 @@ export async function getSwapCandidates(id: string): Promise<SwapCandidate[]> {
 // ownerId is only needed when more than one field employee covers the
 // lead's pincode - omit it to let the backend auto-resolve the one obvious
 // match (or report why it can't).
+// One field person, ranked for a lead: how close their territory is
+// (pincode > city > state > other), why, how busy they are.
+export interface FieldCandidate {
+  id: string;
+  name: string;
+  email: string;
+  designation: string | null;
+  match: "pincode" | "city" | "state" | "other";
+  reason: string;
+  openLeads: number;
+  onLeave: boolean;
+  recommended: boolean;
+}
+
+export interface FieldRecommendations {
+  location: { pincode: string | null; areaName: string | null; cityName: string | null; stateName: string | null; summary: string };
+  candidates: FieldCandidate[];
+  exactMatches: number;
+}
+
+// Everyone who could take this lead in Field Sales, best first. "reassign"
+// leaves out the current owner.
+export async function getFieldRecommendations(id: string, mode: "send" | "reassign"): Promise<FieldRecommendations> {
+  const response = await apiClient.get<ApiSuccess<FieldRecommendations>>(`/leads/${id}/field-recommendations`, { params: { mode } });
+  return response.data.data;
+}
+
 export async function sendToField(id: string, ownerId?: string): Promise<Lead> {
   const response = await apiClient.post<ApiSuccess<Lead>>(`/leads/${id}/send-to-field`, ownerId ? { ownerId } : {});
   return response.data.data;

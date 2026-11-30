@@ -101,7 +101,7 @@ export const NAV_GROUPS: NavGroup[] = [
         // stays visible as long as at least one of its tabs would show data.
         permissions: [
           "users.view", "offices.view", "role_permissions.view", "manager_change_log.view",
-          "approval_bands.view", "targets.view", "levels.view",
+          "approval_bands.view", "levels.view",
         ],
       },
     ],

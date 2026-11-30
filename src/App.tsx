@@ -16,6 +16,7 @@ const LeadsPage = lazy(() => import("./pages/LeadsPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const QuotesPage = lazy(() => import("./pages/QuotesPage"));
 const SalesForceManagementPage = lazy(() => import("./pages/SalesForceManagementPage"));
+const UserEditorPage = lazy(() => import("./pages/UserEditorPage"));
 const FofoOnboardingPage = lazy(() => import("./pages/FofoOnboardingPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const LeavePage = lazy(() => import("./pages/LeavePage"));
@@ -101,6 +102,8 @@ function App() {
               <Route path="/opportunities" element={<Gate path="/opportunities"><OpportunitiesPage /></Gate>} />
               <Route path="/quotes" element={<Gate path="/quotes"><QuotesPage /></Gate>} />
               <Route path="/sales-force-management" element={<Gate path="/sales-force-management"><SalesForceManagementPage /></Gate>} />
+              {/* One person, full page - "new" creates. */}
+              <Route path="/sales-force-management/people/:userId" element={<Gate path="/sales-force-management"><UserEditorPage /></Gate>} />
               <Route path="/fofo-onboarding" element={<Gate path="/fofo-onboarding"><FofoOnboardingPage /></Gate>} />
               <Route path="/fofo-onboarding/:leadId" element={<Gate path="/fofo-onboarding"><FofoOnboardingPage /></Gate>} />
               <Route path="/reports" element={<Gate path="/reports"><ReportsPage /></Gate>} />

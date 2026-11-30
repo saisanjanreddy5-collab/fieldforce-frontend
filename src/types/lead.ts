@@ -43,6 +43,10 @@ export interface Lead {
   stateId: string | null;
   districtId: string | null;
   areaId: string | null;
+  // Names behind the location ids above (city = district).
+  stateName: string | null;
+  cityName: string | null;
+  areaName: string | null;
   addressLine1: string | null;
   addressLine2: string | null;
   territory: string | null;
@@ -160,7 +164,11 @@ export interface CreateLeadPayload {
   email?: string;
   website?: string;
   preferredLanguage?: string;
+  // The location: "" clears a part. The server fills area / city / state
+  // in from the pincode (see LeadLocationInput).
   pincode?: string;
+  areaId?: string;
+  districtId?: string;
   stateId?: string;
   addressLine1?: string;
   addressLine2?: string;

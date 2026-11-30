@@ -27,6 +27,7 @@ import { DuplicateLeadTag } from "../components/leads/DuplicateLeadTag";
 import { DuplicateLeadNotice } from "../components/leads/DuplicateLeadNotice";
 import { useLeadDuplicateCheck } from "../hooks/use-lead-duplicate-check";
 import { ImportLeadsModal } from "../components/leads/ImportLeadsModal";
+import { LeadLocationInput, leadLocationRule, locationPayload, type LeadLocationValue } from "../components/leads/LeadLocationInput";
 import { LeadFilters, type AdvancedFilters } from "../components/leads/LeadFilters";
 
 const { Title, Text } = Typography;
@@ -506,7 +507,7 @@ interface AddLeadFormValues {
   fullName: string;
   phone?: string;
   email?: string;
-  pincode?: string;
+  location?: LeadLocationValue;
   category?: string;
 }
 
@@ -515,9 +516,9 @@ interface AddLeadFormValues {
 // campaign) - someone calling the business number directly had nowhere to
 // be logged at all. Deliberately a short, mid-call-friendly form: only the
 // name is required, since the agent is often still asking the rest of these
-// while filling it in - the rest (pincode especially, since that's what
-// Send to Field Sales matches on) can be filled in later from the lead's own
-// Edit screen once qualified.
+// while filling it in - the rest (the location especially, since that's
+// what finds the right field person) can be filled in later; it's asked
+// for before the lead can be marked Qualified.
 function AddLeadModal({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: () => void }) {
   const { message } = App.useApp();
   const { categories } = useLeadCategories(open);
@@ -534,7 +535,8 @@ function AddLeadModal({ open, onClose, onAdded }: { open: boolean; onClose: () =
     if (duplicates.phone) return;
     setSubmitting(true);
     try {
-      await leadApi.createOwnQueueLead(values);
+      const { location, ...rest } = values;
+      await leadApi.createOwnQueueLead({ ...rest, ...locationPayload(location) });
       message.success("Lead added to your queue");
       form.resetFields();
       onAdded();
@@ -580,8 +582,13 @@ function AddLeadModal({ open, onClose, onAdded }: { open: boolean; onClose: () =
         >
           <Input placeholder="Optional" />
         </Form.Item>
-        <Form.Item name="pincode" label="Pincode" extra="Needed later to auto-match the right field employee - fine to leave blank for now and add it once you have it.">
-          <Input placeholder="Optional for now" />
+        <Form.Item
+          name="location"
+          label="Location"
+          rules={[leadLocationRule()]}
+          extra="Optional now - it's needed before the lead can be marked Qualified, since the city picks the right field person."
+        >
+          <LeadLocationInput />
         </Form.Item>
         <Form.Item name="category" label="Category">
           <Select

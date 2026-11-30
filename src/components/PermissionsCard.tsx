@@ -127,9 +127,8 @@ const MODULE_GROUPS: ModuleGroup[] = [
     label: "Sales force management",
     scopeHint: "config",
     modules: [
-      "users", "offices", "levels", "structure_axis", "sales_teams", "targets", "role_permissions",
-      "user_permission_overrides", "manager_change_log", "approval_bands", "incentive_plans", "commission_rules",
-      "user_commissions", "territory_transfers", "delegations",
+      "users", "offices", "levels", "structure_axis", "sales_teams", "role_permissions",
+      "user_permission_overrides", "manager_change_log", "approval_bands", "territory_transfers", "delegations",
     ],
   },
   {

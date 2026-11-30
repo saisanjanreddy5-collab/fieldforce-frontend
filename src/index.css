@@ -229,3 +229,964 @@ body {
 .opportunity-card:active {
   cursor: grabbing;
 }
+
+/* Territory picker (person record > Territory tab): a coverage summary
+   strip on top, then full-width Allowed States / Cities / Areas rows - label
+   on the left, chips flowing sideways on the right, like Odoo. */
+.tp-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  border: 1px solid #dde1e6;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fafbff 0%, #f6f8fc 100%);
+}
+.tp-summary__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #eef3ff;
+  color: #1354e0;
+  font-size: 18px;
+}
+.tp-summary__main {
+  flex: 1;
+  min-width: 0;
+}
+.tp-summary__count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+  color: rgba(15, 23, 42, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+.tp-summary__count > span {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #4b5565;
+}
+.tp-summary__stats {
+  display: block;
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.tp-summary__toggle {
+  flex-shrink: 0;
+  color: #1354e0;
+  font-weight: 500;
+}
+
+/* "Show breakdown": every state, its cities and areas, in columns. */
+.tp-breakdown {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  border: 1px solid #dde1e6;
+  border-radius: 12px;
+  background: #fff;
+  animation: rec-fade 160ms ease-out;
+}
+.tp-breakdown__state-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.92);
+  margin-bottom: 8px;
+}
+.tp-breakdown__state + .tp-breakdown__state {
+  padding-top: 12px;
+  border-top: 1px solid #eef0f3;
+}
+.tp-breakdown__cities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 20px;
+}
+.tp-breakdown__city {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8f9fb;
+}
+.tp-breakdown__city-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(15, 23, 42, 0.92);
+}
+.tp-breakdown__count {
+  font-size: 12px;
+  font-weight: 400;
+  color: #6b7280;
+}
+.tp-breakdown__areas {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #4b5565;
+  line-height: 1.6;
+}
+.tp-breakdown__pin {
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One Allowed ... row: label + hint on the left, the box on the right. */
+.tp-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid #eef0f3;
+}
+.tp-row:last-of-type {
+  border-bottom: none;
+}
+.tp-row__label {
+  padding-top: 6px;
+}
+.tp-row__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.92);
+}
+.tp-row__count {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  color: #1354e0;
+  background: #eef3ff;
+  font-variant-numeric: tabular-nums;
+}
+.tp-row__help {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.tp-row__action.ant-btn {
+  height: auto;
+  padding: 0;
+  margin-top: 8px;
+}
+.tp-row__field {
+  min-width: 0;
+}
+/* A long list of chips scrolls inside its box instead of stretching the page. */
+.tp-select .ant-select-content,
+.tp-select .ant-select-selector {
+  min-height: 40px;
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+/* Area suggestions: grouped under their city, pincode aligned on the right. */
+.tp-area-popup {
+  min-width: 440px !important;
+}
+.tp-area-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.tp-area-option__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-area-option__pin {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
+.tp-area-popup .ant-select-item-group {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.tp-area-popup__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 10px 6px;
+}
+
+.territory-chip.ant-tag {
+  margin: 2px 4px 2px 0;
+  padding: 2px 6px 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #d6e2ff;
+  background: #eef3ff;
+  color: rgba(15, 23, 42, 0.92);
+  font-size: 12.5px;
+  line-height: 20px;
+  animation: rec-fade 160ms ease-out;
+}
+.territory-chip__hint {
+  color: #6b7280;
+}
+.coverage-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #166534;
+  background: rgba(18, 161, 80, 0.1);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .tp-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tp-row__label {
+    padding-top: 0;
+  }
+  .tp-summary {
+    flex-wrap: wrap;
+  }
+  .tp-area-popup {
+    min-width: 0 !important;
+  }
+}
+
+/* Sales force management section tabs: one row of pills that scrolls
+   sideways on a narrow screen instead of wrapping onto a second line. */
+.sfm-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.sfm-tab {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #cdd2d9;
+  background: #fff;
+  color: #4b5565;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 26px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+.sfm-tab:hover {
+  border-color: #1354e0;
+  color: #1354e0;
+}
+.sfm-tab:focus-visible {
+  outline: 2px solid #1354e0;
+  outline-offset: 1px;
+}
+.sfm-tab--active,
+.sfm-tab--active:hover {
+  border: 1.5px solid #1354e0;
+  color: #1354e0;
+  background: #eef3ff;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   Person record page (UserEditorPage) - Salesforce-style: a highlights
+   bar of key facts, a tabbed main card with inline-editable fields, the
+   reporting chain alongside, and a floating save bar while editing.
+   --------------------------------------------------------------------------- */
+.rec-page {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.rec-highlights {
+  position: relative;
+  background: #fff;
+  border: 1px solid #dde1e6;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  padding: 12px 20px 0;
+  overflow: hidden;
+}
+/* Thin brand accent along the top edge of the record header. */
+.rec-highlights::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #1354e0, #6d4ecf);
+}
+.rec-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: #4b5565;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+.rec-crumb:hover,
+.rec-crumb:focus-visible {
+  color: #1354e0;
+}
+.rec-highlights__main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0 14px;
+}
+.rec-highlights__title {
+  flex: 1;
+  min-width: 0;
+}
+.rec-highlights__actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.rec-type {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.rec-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.rec-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+  color: rgba(15, 23, 42, 0.92);
+}
+.rec-pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  padding: 0 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.rec-pill--muted {
+  background: #f1f3f5;
+  color: #4b5565;
+}
+.rec-facts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 -20px;
+  padding: 12px 20px;
+  border-top: 1px solid #e8ebef;
+  background: #fafbfc;
+}
+.rec-facts dt {
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+.rec-facts dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(15, 23, 42, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rec-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+.rec-body--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rec-card {
+  background: #fff;
+  border: 1px solid #dde1e6;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  padding: 16px 20px;
+}
+.rec-main {
+  padding: 0 24px 12px;
+}
+.rec-tabs > .ant-tabs-nav {
+  margin-bottom: 4px;
+}
+.rec-tabs > .ant-tabs-nav .ant-tabs-tab {
+  padding: 14px 0 12px;
+  font-weight: 500;
+}
+.rec-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+}
+.rec-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.92);
+}
+.rec-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1354e0;
+  background: #eef3ff;
+  border-radius: 999px;
+  padding: 0 8px;
+  line-height: 18px;
+}
+
+.rec-section + .rec-section {
+  border-top: 1px solid #eef0f3;
+}
+.rec-section__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 14px 0 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.92);
+  text-align: left;
+  cursor: pointer;
+}
+.rec-section__chevron {
+  font-size: 11px;
+  color: #6b7280;
+  transition: transform 150ms ease;
+}
+.rec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  padding: 0 0 10px 19px;
+  animation: rec-fade 160ms ease-out;
+}
+.rec-grid .ant-form-item {
+  margin: 8px 0 10px;
+}
+.rec-grid .ant-form-item .ant-form-item-label {
+  padding-bottom: 4px;
+}
+.rec-grid .ant-form-item .ant-form-item-label > label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* A read-only field: label over value, hairline under it, and a pencil
+   that fades in on hover (double-click works too). */
+.rec-field {
+  position: relative;
+  min-height: 58px;
+  padding: 9px 30px 8px 0;
+  border-bottom: 1px solid #eef0f3;
+}
+.rec-field__label {
+  margin-bottom: 3px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.rec-field__value {
+  min-height: 22px;
+  font-size: 14px;
+  color: rgba(15, 23, 42, 0.92);
+  word-break: break-word;
+}
+.rec-field--editable {
+  transition: background 120ms ease;
+}
+.rec-field--editable:hover {
+  background: linear-gradient(90deg, rgba(238, 243, 255, 0) 0%, rgba(238, 243, 255, 0.7) 100%);
+}
+.rec-field__edit {
+  position: absolute;
+  right: 2px;
+  bottom: 9px;
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease, background 120ms ease;
+}
+.rec-field--editable:hover .rec-field__edit,
+.rec-field__edit:focus-visible {
+  opacity: 1;
+}
+.rec-field__edit:hover {
+  color: #1354e0;
+  background: #eef3ff;
+}
+.rec-empty {
+  color: #9aa1ab;
+}
+/* The same red mark antd puts on a required field label. */
+.rec-required {
+  color: #d32f2f;
+  font-weight: 600;
+  margin-left: 2px;
+}
+.rec-danger-text {
+  color: #b42318;
+}
+
+/* A person (avatar + name + role) - information, not a link. Opening their
+   record is the separate ↗ button, which fades in on hover or keyboard
+   focus and is always shown where there's no hover (touch screens). */
+.rec-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background 120ms ease;
+}
+.rec-person:hover,
+.rec-person:focus-within {
+  background: #f6f7f9;
+}
+.rec-field .rec-person {
+  display: inline-flex;
+  width: auto;
+  margin: -5px -8px;
+  padding-right: 4px;
+}
+.rec-person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.rec-field .rec-person__text {
+  flex: 0 1 auto;
+}
+.rec-person__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #6b7280;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+.rec-person:hover .rec-person__open,
+.rec-person__open:focus-visible {
+  opacity: 1;
+}
+.rec-person__open:hover {
+  color: #1354e0;
+  background: #fff;
+  border-color: #d6e2ff;
+}
+.rec-person__open:focus-visible {
+  outline: 2px solid #1354e0;
+  outline-offset: 1px;
+}
+@media (hover: none) {
+  .rec-person__open {
+    opacity: 1;
+  }
+}
+.rec-card__summary {
+  display: block;
+  margin: -4px 0 10px;
+  font-size: 12.5px;
+}
+.rec-person__name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(15, 23, 42, 0.92);
+  line-height: 1.3;
+}
+.rec-person__sub {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rec-person--self,
+.rec-person--self:hover {
+  background: #eef3ff;
+  box-shadow: inset 0 0 0 1px #d6e2ff;
+}
+.rec-chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rec-chain li {
+  position: relative;
+}
+.rec-chain li + li {
+  margin-top: 8px;
+}
+/* The short line joining each person to the one above. */
+.rec-chain li + li::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: -9px;
+  height: 10px;
+  border-left: 2px solid #dde1e6;
+}
+.rec-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.rec-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rec-option__name {
+  font-weight: 500;
+  line-height: 1.3;
+}
+.rec-option__sub {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.3;
+}
+.rec-territory {
+  padding: 10px 0 12px;
+}
+
+/* Floating save bar while creating / editing. */
+.rec-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid #dde1e6;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(8px);
+  -webkit-backdrop-filter: saturate(180%) blur(8px);
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+  animation: rec-slide-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.rec-savebar__hint {
+  margin-right: auto;
+  font-size: 13px;
+  color: #4b5565;
+}
+
+.rec-enter {
+  animation: rec-rise 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes rec-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rec-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rec-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-enter,
+  .rec-grid,
+  .rec-savebar {
+    animation: none;
+  }
+}
+
+@media (max-width: 1099.98px) {
+  .rec-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rec-side {
+    position: static;
+  }
+  .rec-facts {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+@media (max-width: 767.98px) {
+  .rec-highlights {
+    padding: 10px 14px 0;
+  }
+  .rec-highlights__main {
+    flex-wrap: wrap;
+  }
+  .rec-facts {
+    margin: 0 -14px;
+    padding: 12px 14px;
+  }
+  .rec-main {
+    padding: 0 14px 8px;
+  }
+  .rec-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+  }
+  .rec-savebar__hint {
+    display: none;
+  }
+}
+
+/* Lead location (LeadLocationInput): pincode first, then area; city and
+   state fill themselves in from the pincode, or are picked without one. */
+.lead-loc__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.lead-loc__label {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: rgba(15, 23, 42, 0.88);
+}
+/* Filled in from the pincode - shown as a value, not an editable box. */
+.lead-loc__filled {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: #f4f5f7;
+  border: 1px solid transparent;
+  color: rgba(15, 23, 42, 0.92);
+  font-size: 14px;
+}
+.lead-loc__hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+@media (max-width: 575.98px) {
+  .lead-loc__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Field assignment dialog (FieldAssignDialog): the ranked field team,
+   grouped by how close their territory is, best match pre-selected. */
+.fa-list {
+  max-height: min(56vh, 520px);
+  overflow-y: auto;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.fa-group + .fa-group {
+  margin-top: 14px;
+}
+.fa-group__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.fa-group__count {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4b5565;
+  background: #f1f3f5;
+  border-radius: 999px;
+  padding: 0 7px;
+  letter-spacing: 0;
+}
+.fa-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 10px 12px;
+  border: 1px solid #dde1e6;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+.fa-person:hover {
+  border-color: #b9c7ef;
+  background: #fafbff;
+}
+.fa-person:focus-visible {
+  outline: 2px solid #1354e0;
+  outline-offset: 1px;
+}
+.fa-person--selected,
+.fa-person--selected:hover {
+  border-color: #1354e0;
+  background: #eef3ff;
+  box-shadow: 0 0 0 3px rgba(19, 84, 224, 0.08);
+}
+.fa-radio {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #cdd2d9;
+  background: #fff;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.fa-radio--on {
+  border-color: #1354e0;
+  box-shadow: inset 0 0 0 3.5px #fff, inset 0 0 0 8px #1354e0;
+}
+.fa-person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.fa-person__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(15, 23, 42, 0.92);
+}
+.fa-person__reason {
+  margin-top: 1px;
+  font-size: 12.5px;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fa-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #92400e;
+  background: #fff4dc;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.fa-load {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #4b5565;
+  background: #f4f5f7;
+  border-radius: 8px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fa-load strong {
+  font-size: 14px;
+  color: rgba(15, 23, 42, 0.92);
+}
+.fa-load--free {
+  background: rgba(18, 161, 80, 0.1);
+  color: #166534;
+}
+.fa-load--free strong {
+  color: #166534;
+}

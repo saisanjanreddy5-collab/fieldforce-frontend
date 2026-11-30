@@ -1,9 +1,3 @@
-export interface TeamRollupQuota {
-  targetAmount: number;
-  achievedAmount: number;
-  attainmentPercent: number;
-}
-
 export interface TeamRollupPerson {
   id: string;
   name: string;
@@ -13,8 +7,6 @@ export interface TeamRollupPerson {
   openDeals: number;
   pipeline: number;
   wonMtd: number;
-  /** null when this person has no monthly target configured yet - never shown as a fabricated 0%. */
-  quota: TeamRollupQuota | null;
 }
 
 export interface TeamRollupGroup {
