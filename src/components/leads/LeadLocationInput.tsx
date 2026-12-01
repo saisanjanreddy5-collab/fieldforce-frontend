@@ -3,13 +3,20 @@ import { Input, Select, Spin, Typography } from "antd";
 import { CheckCircleFilled, CloseCircleFilled, EnvironmentOutlined } from "@ant-design/icons";
 import * as geographyApi from "../../api/geography-api";
 import type { Area, City, State } from "../../api/geography-api";
+import { useDebouncedValue } from "../../hooks/use-debounced-value";
 
 const { Text } = Typography;
 
-// A lead's location, pincode first: type the pincode -> pick its area (post
-// office) -> city and state fill themselves in from the India Post data.
-// Without a pincode, pick State -> City instead. `pincodeError` is set while
-// the typed pincode isn't a real one, so the form can refuse to save it.
+// How many areas of a city the area search shows at a time.
+const AREA_PAGE = 50;
+
+// A lead's location, entered either way round:
+//   - pincode first: type the pincode -> pick its area (post office) -> city
+//     and state fill themselves in from the India Post data;
+//   - no pincode: pick State -> City -> search the Area, and the area's
+//     pincode fills itself in.
+// `pincodeError` is set while the typed pincode isn't a real one, so the
+// form can refuse to save it.
 export interface LeadLocationValue {
   pincode?: string;
   areaId?: string;
@@ -53,6 +60,12 @@ export function LeadLocationInput({
   const [cities, setCities] = useState<City[]>([]);
   const [pinAreas, setPinAreas] = useState<Area[]>([]);
   const [lookingUp, setLookingUp] = useState(false);
+  // Area search inside the picked city (no-pincode path).
+  const [areaSearch, setAreaSearch] = useState("");
+  const debouncedAreaSearch = useDebouncedValue(areaSearch, 300);
+  const [cityAreas, setCityAreas] = useState<Area[]>([]);
+  const [cityAreaTotal, setCityAreaTotal] = useState(0);
+  const [searchingAreas, setSearchingAreas] = useState(false);
   const pin = (v.pincode ?? "").trim();
   const pinComplete = /^\d{6}$/.test(pin);
 
@@ -115,16 +128,56 @@ export function LeadLocationInput({
     };
   }, [v.stateId, pinComplete]);
 
+  // Areas of the chosen city, searched by name or pincode (no-pincode path).
+  const searchCityId = !pinComplete ? v.districtId : undefined;
+  useEffect(() => {
+    if (!searchCityId) {
+      setCityAreas([]);
+      setCityAreaTotal(0);
+      return;
+    }
+    const controller = new AbortController();
+    setSearchingAreas(true);
+    geographyApi
+      .searchAreas({ cityIds: [searchCityId], search: debouncedAreaSearch, limit: AREA_PAGE, signal: controller.signal })
+      .then((r) => {
+        setCityAreas(r.areas);
+        setCityAreaTotal(r.total);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setSearchingAreas(false);
+      });
+    return () => controller.abort();
+  }, [searchCityId, debouncedAreaSearch]);
+
+  // A new city starts a fresh area search.
+  useEffect(() => setAreaSearch(""), [searchCityId]);
+
   const pinArea = pinAreas.find((a) => a.id === v.areaId);
   const pinCity = pinArea ?? pinAreas.find((a) => a.cityId === v.districtId);
   const stateName = states.find((s) => s.id === v.stateId)?.name ?? pinCity?.stateName;
   const fromPincode = pinComplete && !v.pincodeError && pinAreas.length > 0;
+  const byCity = !fromPincode && !pinComplete && Boolean(v.districtId);
   const multiCity = useMemo(() => new Set(pinAreas.map((a) => a.cityId)).size > 1, [pinAreas]);
+  const cityName = cities.find((c) => c.id === v.districtId)?.name;
 
   const onPincode = (raw: string) => {
     const digits = raw.replace(/\D/g, "").slice(0, 6);
     // Typing a pincode replaces whatever location was there before.
     onChange?.(digits ? { pincode: digits } : { stateId: v.stateId, districtId: v.districtId });
+  };
+
+  // Picking an area from the city search fills its pincode in too - the
+  // pincode lookup then confirms it and keeps this area selected.
+  const onCityAreaPick = (areaId: string | undefined) => {
+    const a = cityAreas.find((x) => x.id === areaId);
+    if (!a) {
+      onChange?.({ stateId: v.stateId, districtId: v.districtId });
+      return;
+    }
+    if (a.pincode) setPinAreas([a]);
+    onChange?.({ pincode: a.pincode ?? undefined, areaId: a.id, districtId: a.cityId, stateId: a.stateId });
   };
 
   const pinStatus = !pinComplete ? null : lookingUp ? (
@@ -134,6 +187,58 @@ export function LeadLocationInput({
   ) : fromPincode ? (
     <CheckCircleFilled style={{ color: "#12a150" }} />
   ) : null;
+
+  const areaSelect = fromPincode ? (
+    <Select
+      style={{ width: "100%" }}
+      value={v.areaId}
+      onChange={(areaId: string | undefined) => {
+        const a = pinAreas.find((x) => x.id === areaId);
+        onChange?.({ ...v, areaId, districtId: a?.cityId ?? v.districtId, stateId: a?.stateId ?? v.stateId });
+      }}
+      disabled={disabled}
+      allowClear
+      placeholder={`${pinAreas.length} area${pinAreas.length === 1 ? "" : "s"} in ${pin}`}
+      showSearch={{ optionFilterProp: "label" }}
+      options={pinAreas.map((a) => ({ value: a.id, label: multiCity ? `${a.name} · ${a.cityName}` : a.name }))}
+      aria-label="Area"
+    />
+  ) : byCity ? (
+    <Select
+      style={{ width: "100%" }}
+      value={v.areaId}
+      onChange={onCityAreaPick}
+      onSelect={() => setAreaSearch("")}
+      disabled={disabled}
+      allowClear
+      placeholder={`Search an area${cityName ? ` in ${cityName}` : ""}`}
+      showSearch={{ filterOption: false, onSearch: setAreaSearch, searchValue: areaSearch, autoClearSearchValue: false }}
+      loading={searchingAreas}
+      notFoundContent={searchingAreas ? <Spin size="small" /> : "No area by that name or pincode"}
+      options={cityAreas.map((a) => ({
+        value: a.id,
+        label: (
+          <span className="lead-loc__opt">
+            <span>{a.name}</span>
+            {a.pincode && <span className="lead-loc__opt-pin">{a.pincode}</span>}
+          </span>
+        ),
+      }))}
+      popupRender={(menu) => (
+        <>
+          {menu}
+          {cityAreaTotal > cityAreas.length && (
+            <div className="lead-loc__more">
+              Showing {cityAreas.length} of {cityAreaTotal} - type the area name or pincode to narrow it down
+            </div>
+          )}
+        </>
+      )}
+      aria-label="Area"
+    />
+  ) : (
+    <Select style={{ width: "100%" }} disabled placeholder="Enter the pincode, or pick the city first" aria-label="Area" />
+  );
 
   return (
     <div className="lead-loc">
@@ -151,23 +256,6 @@ export function LeadLocationInput({
             status={v.pincodeError ? "error" : undefined}
             allowClear
             aria-label="Pincode"
-          />
-        </div>
-        <div>
-          <div className="lead-loc__label">Area</div>
-          <Select
-            style={{ width: "100%" }}
-            value={v.areaId}
-            onChange={(areaId: string | undefined) => {
-              const a = pinAreas.find((x) => x.id === areaId);
-              onChange?.({ ...v, areaId, districtId: a?.cityId ?? v.districtId, stateId: a?.stateId ?? v.stateId });
-            }}
-            disabled={disabled || !fromPincode}
-            allowClear
-            placeholder={fromPincode ? `${pinAreas.length} area${pinAreas.length === 1 ? "" : "s"} in ${pin}` : "Enter the pincode first"}
-            showSearch={{ optionFilterProp: "label" }}
-            options={pinAreas.map((a) => ({ value: a.id, label: multiCity ? `${a.name} · ${a.cityName}` : a.name }))}
-            aria-label="Area"
           />
         </div>
         <div>
@@ -206,12 +294,16 @@ export function LeadLocationInput({
             />
           )}
         </div>
+        <div>
+          <div className="lead-loc__label">Area</div>
+          {areaSelect}
+        </div>
       </div>
       <Text type="secondary" className="lead-loc__hint">
         <EnvironmentOutlined />{" "}
         {fromPincode
-          ? "City and state come from the pincode."
-          : "Type the pincode to fill in area, city and state - or pick the state and city if it isn't known."}
+          ? "City and state come from the pincode. Clear the pincode to pick them yourself."
+          : "Type the pincode - or, if the customer doesn't know it, pick the state, city and area and the pincode fills itself in."}
       </Text>
     </div>
   );
