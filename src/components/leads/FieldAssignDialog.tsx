@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, App, Avatar, Button, Empty, Input, Modal, Skeleton, Tag, Typography } from "antd";
-import { EnvironmentOutlined, SearchOutlined, StarFilled } from "@ant-design/icons";
+import { App, Avatar, Button, Empty, Input, Modal, Skeleton } from "antd";
+import { CheckOutlined, EnvironmentOutlined, ExclamationCircleFilled, SearchOutlined, StarFilled } from "@ant-design/icons";
 import * as leadApi from "../../api/lead-api";
 import type { FieldCandidate, FieldRecommendations } from "../../api/lead-api";
 import type { Lead } from "../../types/lead";
@@ -8,21 +8,40 @@ import { errorMessageFrom } from "../../utils/api-error";
 import { initials } from "../../utils/lead-format";
 import { avatarGradient } from "../../utils/design-system";
 
-const { Text } = Typography;
+type Match = FieldCandidate["match"];
 
-const GROUPS: { match: FieldCandidate["match"]; title: (r: FieldRecommendations) => string }[] = [
-  { match: "pincode", title: (r) => `Cover pincode ${r.location.pincode}` },
-  { match: "city", title: (r) => `Work in ${r.location.cityName ?? "this city"}` },
-  { match: "state", title: (r) => `Work in ${r.location.stateName ?? "this state"}` },
-  { match: "other", title: () => "Other field people" },
-];
+const GROUP_ORDER: Match[] = ["pincode", "city", "state", "other"];
+
+function groupTitle(match: Match, r: FieldRecommendations, onlyGroup: boolean): string {
+  const { pincode, cityName, stateName } = r.location;
+  if (match === "pincode") return pincode ? `Covers ${pincode}` : "Covers this location";
+  if (match === "city") return `Work in ${cityName ?? "this city"}`;
+  if (match === "state") return `Elsewhere in ${stateName ?? "this state"}`;
+  return onlyGroup && stateName ? `Outside ${stateName}` : "Everyone else";
+}
+
+// How good the pre-selected person really is - "Best match" only when they
+// actually cover the place; otherwise say what they are.
+function topBadge(match: Match): { label: string; tone: "best" | "near" | "free" } {
+  if (match === "pincode" || match === "city") return { label: "Best match", tone: "best" };
+  if (match === "state") return { label: "Nearest", tone: "near" };
+  return { label: "Least busy", tone: "free" };
+}
+
+// The second line of a row: how they cover the lead's pincode, or - when
+// they don't - where they do work, so the nearest can be picked by eye.
+function subline(c: FieldCandidate): string {
+  if (c.match === "pincode") return c.reason;
+  return c.territory ? `Works in ${c.territory}` : "No territory set";
+}
 
 // An admin/manager choosing the field person by hand - the exception, since
 // Send to Field Sales assigns automatically. Two uses:
 //   "assign"   - a lead waiting because nobody covers its pincode or city;
 //   "reassign" - moving a field lead on to someone else.
 // Every field person is ranked (closest territory, then available, then
-// fewest open leads) with the best one pre-selected and the reason shown.
+// fewest open leads) with the top one pre-selected. The dialog always fits
+// the screen: header and footer stay put, only the list scrolls.
 export function FieldAssignDialog({
   lead,
   mode,
@@ -66,18 +85,25 @@ export function FieldAssignDialog({
 
   const q = query.trim().toLowerCase();
   const filtered = useMemo(
-    () => (data?.candidates ?? []).filter((c) => !q || `${c.name} ${c.email} ${c.designation ?? ""}`.toLowerCase().includes(q)),
+    () =>
+      (data?.candidates ?? []).filter(
+        (c) => !q || `${c.name} ${c.email} ${c.designation ?? ""} ${c.territory ?? ""}`.toLowerCase().includes(q)
+      ),
     [data, q]
+  );
+  const groups = GROUP_ORDER.map((match) => ({ match, people: filtered.filter((c) => c.match === match) })).filter(
+    (g) => g.people.length > 0
   );
   const nearbyCount = filtered.filter((c) => c.match !== "other").length;
   const chosen = data?.candidates.find((c) => c.id === chosenId);
+  const verb = mode === "assign" ? "Assign" : "Reassign";
 
   const submit = async () => {
     if (!chosen) return;
     setSaving(true);
     try {
       const updated = mode === "assign" ? (await leadApi.sendToField(lead.id, chosen.id)).lead : await leadApi.reassignLead(lead.id, chosen.id);
-      message.success(mode === "assign" ? `Assigned to ${chosen.name}` : `Reassigned to ${chosen.name}`);
+      message.success(`${mode === "assign" ? "Assigned" : "Reassigned"} to ${chosen.name}`);
       onDone(updated);
     } catch (err) {
       message.error(errorMessageFrom(err, mode === "assign" ? "Couldn't assign this lead" : "Couldn't reassign this lead"));
@@ -88,136 +114,148 @@ export function FieldAssignDialog({
 
   const row = (c: FieldCandidate) => {
     const selected = c.id === chosenId;
+    const badge = c.recommended ? topBadge(c.match) : null;
     return (
       <button
         key={c.id}
         type="button"
         role="radio"
         aria-checked={selected}
-        className={`fa-person${selected ? " fa-person--selected" : ""}`}
+        className={`fa-row${selected ? " fa-row--on" : ""}`}
         onClick={() => setChosenId(c.id)}
       >
-        <span className={`fa-radio${selected ? " fa-radio--on" : ""}`} aria-hidden />
-        <Avatar size={34} style={{ background: avatarGradient(c.name), fontSize: 12, fontWeight: 600, flexShrink: 0 }}>
+        <Avatar size={32} style={{ background: avatarGradient(c.name), fontSize: 12, fontWeight: 600, flexShrink: 0 }}>
           {initials(c.name)}
         </Avatar>
-        <span className="fa-person__text">
-          <span className="fa-person__name">
-            {c.name}
-            {c.recommended && (
-              <span className="fa-best">
-                <StarFilled /> Best match
+        <span className="fa-row__text">
+          <span className="fa-row__name">
+            <span className="fa-row__nm">{c.name}</span>
+            {badge && (
+              <span className={`fa-badge fa-badge--${badge.tone}`}>
+                {badge.tone === "best" && <StarFilled />}
+                {badge.label}
               </span>
             )}
-            {c.onLeave && <Tag style={{ margin: 0 }}>On leave</Tag>}
+            {c.onLeave && <span className="fa-badge fa-badge--leave">On leave</span>}
           </span>
-          <span className="fa-person__reason">
-            {c.reason}
-            {c.designation ? ` · ${c.designation}` : ""}
+          <span className="fa-row__sub" title={subline(c)}>
+            {subline(c)}
           </span>
         </span>
         <span className={`fa-load${c.openLeads === 0 ? " fa-load--free" : ""}`} title="Open leads they're working on">
-          <strong>{c.openLeads}</strong> open
+          {c.openLeads} open
+        </span>
+        <span className="fa-check" aria-hidden>
+          {selected && <CheckOutlined />}
         </span>
       </button>
     );
   };
 
-  const body = () => {
-    if (loadError) return <Alert type="error" showIcon title={loadError} />;
-    if (!data) return <Skeleton active paragraph={{ rows: 5 }} />;
-    if (data.candidates.length === 0) {
-      return <Empty description="No active field people yet - add one in Sales force management." />;
-    }
-    return (
-      <>
-        {mode === "assign" && lead.fieldQueueReason ? (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginBottom: 12 }}
-            title={`${lead.fieldQueueReason} - so it wasn't assigned automatically`}
-            description="Pick the best person below. To have leads like this assigned automatically, add the area to someone's territory in Sales force management."
-          />
-        ) : data.exactMatches === 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginBottom: 12 }}
-            title={
-              data.location.pincode
-                ? `No one covers pincode ${data.location.pincode} yet - the nearest people are listed first`
-                : `This lead has no pincode - matched by ${data.location.cityName ? "its city" : "its state"}`
-            }
-            description={data.location.pincode ? "An admin can add this area to someone's territory in Sales force management." : undefined}
-          />
-        )}
-        {data.candidates.length > 6 && (
-          <Input
-            allowClear
-            prefix={<SearchOutlined style={{ color: "#6b7280" }} />}
-            placeholder="Search field people"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            style={{ marginBottom: 10 }}
-          />
-        )}
-        <div className="fa-list" role="radiogroup" aria-label="Field person">
-          {filtered.length === 0 && <Text type="secondary">No one matches “{query}”.</Text>}
-          {GROUPS.map((g) => {
-            const people = filtered.filter((c) => c.match === g.match);
-            if (people.length === 0) return null;
-            // Everyone far away stays folded while there are closer options.
-            const folded = g.match === "other" && nearbyCount > 0 && !showOthers && !q;
-            return (
-              <section key={g.match} className="fa-group">
-                <div className="fa-group__title">
-                  {g.title(data)} <span className="fa-group__count">{people.length}</span>
-                </div>
-                {folded ? (
-                  <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setShowOthers(true)}>
-                    Show {people.length} more
-                  </Button>
-                ) : (
-                  people.map(row)
-                )}
-              </section>
-            );
-          })}
+  const notice = () => {
+    if (!data) return null;
+    const { pincode, cityName } = data.location;
+    const where = pincode && cityName ? `${pincode} or ${cityName}` : (cityName ?? pincode ?? "this location");
+    if (mode === "assign" && lead.fieldQueueReason) {
+      return (
+        <div className="fa-notice">
+          <ExclamationCircleFilled className="fa-notice__icon" />
+          <div>
+            <div className="fa-notice__title">{lead.fieldQueueReason}</div>
+            <div className="fa-notice__hint">
+              Pick someone below. Add {cityName ?? "this area"} to someone's territory and leads here will be assigned automatically.
+            </div>
+          </div>
         </div>
-      </>
-    );
+      );
+    }
+    if (data.exactMatches === 0 && data.candidates.length > 0) {
+      return (
+        <div className="fa-notice">
+          <ExclamationCircleFilled className="fa-notice__icon" />
+          <div className="fa-notice__title">
+            {mode === "reassign" ? `No one else covers ${where}` : `Nobody covers ${where} yet`} - the nearest people are listed first
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const list = () => {
+    if (loadError) return <div className="fa-empty">{loadError}</div>;
+    if (!data) return <Skeleton active avatar paragraph={{ rows: 4 }} style={{ padding: "8px 4px" }} />;
+    if (data.candidates.length === 0) {
+      return <Empty style={{ margin: "32px 0" }} description="No active field people yet - add one in Sales force management." />;
+    }
+    if (filtered.length === 0) return <div className="fa-empty">No one matches “{query}”.</div>;
+    return groups.map((g) => {
+      const title = groupTitle(g.match, data, groups.length === 1);
+      // Everyone far away stays folded while there are closer options.
+      const folded = g.match === "other" && nearbyCount > 0 && !showOthers && !q;
+      return (
+        <section key={g.match} className="fa-group" aria-label={title}>
+          <div className="fa-group__head">
+            <span>{title}</span>
+            <span className="fa-group__count">{g.people.length}</span>
+          </div>
+          {folded ? (
+            <button type="button" className="fa-more" onClick={() => setShowOthers(true)}>
+              Show {g.people.length} more
+            </button>
+          ) : (
+            g.people.map(row)
+          )}
+        </section>
+      );
+    });
   };
 
   return (
     <Modal
       open={open}
       onCancel={onClose}
-      width="min(640px, 94vw)"
+      width="min(560px, calc(100vw - 32px))"
+      centered
       destroyOnHidden
+      className="fa-modal"
       title={
-        <div>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>{mode === "assign" ? "Assign a field person" : "Reassign to another field person"}</div>
-          <Text type="secondary" style={{ fontSize: 12.5, fontWeight: 400 }}>
-            <EnvironmentOutlined /> {lead.fullName} · {data?.location.summary ?? "…"}
-          </Text>
-        </div>
-      }
-      footer={
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            Ranked by territory, availability and open leads
-          </Text>
-          <div style={{ display: "flex", gap: 8 }}>
-            <Button onClick={onClose}>Cancel</Button>
-            <Button type="primary" loading={saving} disabled={!chosen} onClick={submit}>
-              {chosen ? `${mode === "assign" ? "Assign" : "Reassign"} to ${chosen.name}` : mode === "assign" ? "Assign" : "Reassign"}
-            </Button>
+        <div className="fa-title">
+          <div className="fa-title__main">{mode === "assign" ? "Assign a field person" : "Reassign to another field person"}</div>
+          <div className="fa-title__sub">
+            <EnvironmentOutlined />
+            <span className="fa-title__loc">
+              {lead.fullName}
+              {data ? ` · ${data.location.summary}` : ""}
+            </span>
           </div>
         </div>
       }
+      footer={
+        <div className="fa-foot">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="primary" loading={saving} disabled={!chosen} onClick={submit} className="fa-foot__go">
+            {chosen ? `${verb} to ${chosen.name}` : verb}
+          </Button>
+        </div>
+      }
     >
-      {body()}
+      <div className="fa-body">
+        {notice()}
+        {(data?.candidates.length ?? 0) > 6 && (
+          <Input
+            allowClear
+            prefix={<SearchOutlined style={{ color: "#8a94a6" }} />}
+            placeholder="Search by name or area"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="fa-search"
+          />
+        )}
+        <div className="fa-list" role="radiogroup" aria-label="Field person">
+          {list()}
+        </div>
+      </div>
     </Modal>
   );
 }
