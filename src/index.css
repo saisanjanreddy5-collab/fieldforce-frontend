@@ -1027,8 +1027,9 @@ body {
   }
 }
 
-/* Lead location (LeadLocationInput): pincode first, then area; city and
-   state fill themselves in from the pincode, or are picked without one. */
+/* Lead location (LeadLocationInput): type the pincode and area, city and
+   state fill themselves in - or pick state, city, then search the area and
+   its pincode fills itself in. */
 .lead-loc__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1050,6 +1051,29 @@ body {
   border: 1px solid transparent;
   color: rgba(15, 23, 42, 0.92);
   font-size: 14px;
+}
+.lead-loc__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lead-loc__opt > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lead-loc__opt-pin {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(15, 23, 42, 0.5);
+}
+.lead-loc__more {
+  padding: 8px 12px 4px;
+  border-top: 1px solid #f0f0f0;
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.55);
 }
 .lead-loc__hint {
   display: block;
