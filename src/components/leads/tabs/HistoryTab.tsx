@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Avatar, Badge, Button, Checkbox, Dropdown, Empty, Input, Modal, Popover, Segmented, Skeleton, Tag, Tooltip, Typography, message } from "antd";
 import {
+  ClockCircleOutlined,
   CloudUploadOutlined,
   DeleteOutlined,
   DownOutlined,
@@ -81,6 +82,7 @@ const AUDIT_ICON: Record<string, React.ReactNode> = {
   escalated: <RiseOutlined />,
   status_changed: <SwapOutlined />,
   owner_reassigned: <UserSwitchOutlined />,
+  field_queue: <ClockCircleOutlined />,
   category_changed: <TagsOutlined />,
   deleted: <DeleteOutlined />,
   internal_notes_updated: <FileTextOutlined />,
@@ -112,9 +114,11 @@ const AUDIT_ICON: Record<string, React.ReactNode> = {
 // ("sent this lead to Field Sales - Covers pincode 560048 · 3 open leads"),
 // which says more than the generic "reassigned the salesperson".
 function auditVerb(event: { action: string; summary: string }): string {
-  if (event.action === "owner_reassigned" && /^(sent this lead to Field Sales|reassigned the salesperson) - /.test(event.summary)) {
+  if (event.action === "owner_reassigned" && /^(sent this lead to Field Sales|reassigned the salesperson|assigned a field person) - /.test(event.summary)) {
     return event.summary;
   }
+  // Sent to Field Sales but nobody covers the pincode/city - says why.
+  if (event.action === "field_queue") return event.summary;
   return AUDIT_VERB[event.action] ?? event.summary;
 }
 

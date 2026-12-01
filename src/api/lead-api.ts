@@ -53,6 +53,8 @@ export interface LeadQuickFilterCounts {
   fofo: number;
   highScore: number;
   duplicates: number;
+  // Sent to Field Sales, waiting for an admin/manager to pick a field person.
+  fieldQueue: number;
 }
 
 export async function getQuickFilterCounts(): Promise<LeadQuickFilterCounts> {
@@ -203,8 +205,20 @@ export async function getFieldRecommendations(id: string, mode: "send" | "reassi
   return response.data.data;
 }
 
-export async function sendToField(id: string, ownerId?: string): Promise<Lead> {
-  const response = await apiClient.post<ApiSuccess<Lead>>(`/leads/${id}/send-to-field`, ownerId ? { ownerId } : {});
+// What Send to Field Sales did: assigned automatically to the closest
+// available field person (with the reason), or - nobody covers the lead's
+// pincode or city - left it waiting for an admin/manager.
+export type FieldAssignmentOutcome =
+  | { status: "assigned"; ownerId: string; ownerName: string; reason: string }
+  | { status: "waiting"; reason: string };
+
+// Without ownerId the field person is picked automatically. Only an
+// admin/manager may pass one (placing a lead that is waiting).
+export async function sendToField(id: string, ownerId?: string): Promise<{ lead: Lead; assignment: FieldAssignmentOutcome }> {
+  const response = await apiClient.post<ApiSuccess<{ lead: Lead; assignment: FieldAssignmentOutcome }>>(
+    `/leads/${id}/send-to-field`,
+    ownerId ? { ownerId } : {}
+  );
   return response.data.data;
 }
 
