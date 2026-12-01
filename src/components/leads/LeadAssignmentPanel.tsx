@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { App, Button, Popover, Select, Skeleton, Typography } from "antd";
-import { UserAddOutlined, UserSwitchOutlined } from "@ant-design/icons";
+import { App, Button, Popover, Select, Skeleton, Tag, Tooltip, Typography } from "antd";
+import { ClockCircleOutlined, UserAddOutlined, UserSwitchOutlined } from "@ant-design/icons";
 import * as leadApi from "../../api/lead-api";
 import type { Lead } from "../../types/lead";
 import { useAuth } from "../../context/AuthContext";
@@ -65,8 +65,40 @@ export function LeadAssignmentPanel({ lead, onChanged, variant }: LeadAssignment
   // through the simple picker below.
   const [fieldReassignOpen, setFieldReassignOpen] = useState(false);
   const isCallingStage = Boolean(CALLING_TIER_STAGES[lead.status]);
+  // Sent to Field Sales, but nobody covers its pincode or city - an
+  // admin/manager picks the person (FieldAssignDialog "assign").
+  const [assignOpen, setAssignOpen] = useState(false);
+  const waitingForField = Boolean(lead.fieldQueueSince) && lead.ownerRole !== "agent";
 
   if (variant === "nextStep") {
+    if (waitingForField && lead.status === "Qualified") {
+      return (
+        <NextStepSlot>
+          <Tooltip title={`${lead.fieldQueueReason ?? "No field person covers this location"} - a manager will assign someone`}>
+            <Tag icon={<ClockCircleOutlined />} color="warning" style={{ margin: 0 }}>
+              Waiting for a field person
+            </Tag>
+          </Tooltip>
+          {canReassign && lead.inOwnerScope && (
+            <>
+              <Button size="small" type="primary" icon={<UserAddOutlined />} onClick={() => setAssignOpen(true)}>
+                Assign field person
+              </Button>
+              <FieldAssignDialog
+                lead={lead}
+                mode="assign"
+                open={assignOpen}
+                onClose={() => setAssignOpen(false)}
+                onDone={(updated) => {
+                  setAssignOpen(false);
+                  onChanged(updated);
+                }}
+              />
+            </>
+          )}
+        </NextStepSlot>
+      );
+    }
     if (canSendToField && lead.status === "Qualified" && lead.ownerRole !== "agent" && lead.inOwnerScope) {
       return (
         <NextStepSlot>
@@ -149,7 +181,7 @@ export function LeadAssignmentPanel({ lead, onChanged, variant }: LeadAssignment
 
   return (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      {canReassign && lead.inOwnerScope && !isCallingStage && (
+      {canReassign && lead.inOwnerScope && !isCallingStage && !waitingForField && (
         <>
           <Button size="small" icon={<UserSwitchOutlined />} onClick={() => setFieldReassignOpen(true)}>
             Reassign

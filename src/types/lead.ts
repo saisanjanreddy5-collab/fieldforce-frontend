@@ -24,6 +24,10 @@ export interface Lead {
   // subtree" can't be computed correctly on the frontend without the whole
   // org chart loaded.
   inOwnerScope: boolean;
+  // Sent to Field Sales but nobody covers its pincode or city - waiting for
+  // an admin/manager to pick a field person, and why.
+  fieldQueueSince?: string | null;
+  fieldQueueReason?: string | null;
   // Another active lead with the same mobile number (oldest first), worked
   // out live by the backend. New duplicates are blocked at save time, so this
   // mostly marks older pairs still to be cleaned up (Leads > Duplicates).
@@ -130,6 +134,7 @@ export interface LeadListFilters {
   overdueOnly?: boolean;
   highScoreOnly?: boolean;
   unassignedOnly?: boolean;
+  fieldQueueOnly?: boolean;
   /** Active leads whose mobile number another active lead also has. */
   duplicatesOnly?: boolean;
   // When the lead actually came into the CRM (created_at) - plain calendar

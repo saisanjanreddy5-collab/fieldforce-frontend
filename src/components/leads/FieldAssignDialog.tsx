@@ -17,10 +17,12 @@ const GROUPS: { match: FieldCandidate["match"]; title: (r: FieldRecommendations)
   { match: "other", title: () => "Other field people" },
 ];
 
-// Who gets this lead in Field Sales - Send to Field Sales and Reassign. The
-// system ranks every field person (closest territory, then available, then
-// fewest open leads), pre-selects the best one with the reason, and the
-// sender confirms or picks someone else. Nothing is assigned at random.
+// An admin/manager choosing the field person by hand - the exception, since
+// Send to Field Sales assigns automatically. Two uses:
+//   "assign"   - a lead waiting because nobody covers its pincode or city;
+//   "reassign" - moving a field lead on to someone else.
+// Every field person is ranked (closest territory, then available, then
+// fewest open leads) with the best one pre-selected and the reason shown.
 export function FieldAssignDialog({
   lead,
   mode,
@@ -29,7 +31,7 @@ export function FieldAssignDialog({
   onDone,
 }: {
   lead: Lead;
-  mode: "send" | "reassign";
+  mode: "assign" | "reassign";
   open: boolean;
   onClose: () => void;
   onDone: (updated: Lead) => void;
@@ -50,7 +52,7 @@ export function FieldAssignDialog({
     setQuery("");
     setShowOthers(false);
     leadApi
-      .getFieldRecommendations(lead.id, mode)
+      .getFieldRecommendations(lead.id, mode === "reassign" ? "reassign" : "send")
       .then((r) => {
         if (!live) return;
         setData(r);
@@ -74,11 +76,11 @@ export function FieldAssignDialog({
     if (!chosen) return;
     setSaving(true);
     try {
-      const updated = mode === "send" ? await leadApi.sendToField(lead.id, chosen.id) : await leadApi.reassignLead(lead.id, chosen.id);
-      message.success(mode === "send" ? `Sent to ${chosen.name}` : `Reassigned to ${chosen.name}`);
+      const updated = mode === "assign" ? (await leadApi.sendToField(lead.id, chosen.id)).lead : await leadApi.reassignLead(lead.id, chosen.id);
+      message.success(mode === "assign" ? `Assigned to ${chosen.name}` : `Reassigned to ${chosen.name}`);
       onDone(updated);
     } catch (err) {
-      message.error(errorMessageFrom(err, mode === "send" ? "Couldn't send this lead" : "Couldn't reassign this lead"));
+      message.error(errorMessageFrom(err, mode === "assign" ? "Couldn't assign this lead" : "Couldn't reassign this lead"));
     } finally {
       setSaving(false);
     }
@@ -129,7 +131,15 @@ export function FieldAssignDialog({
     }
     return (
       <>
-        {data.exactMatches === 0 && (
+        {mode === "assign" && lead.fieldQueueReason ? (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 12 }}
+            title={`${lead.fieldQueueReason} - so it wasn't assigned automatically`}
+            description="Pick the best person below. To have leads like this assigned automatically, add the area to someone's territory in Sales force management."
+          />
+        ) : data.exactMatches === 0 && (
           <Alert
             type="warning"
             showIcon
@@ -187,7 +197,7 @@ export function FieldAssignDialog({
       destroyOnHidden
       title={
         <div>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>{mode === "send" ? "Send to Field Sales" : "Reassign to another field person"}</div>
+          <div style={{ fontSize: 16, fontWeight: 600 }}>{mode === "assign" ? "Assign a field person" : "Reassign to another field person"}</div>
           <Text type="secondary" style={{ fontSize: 12.5, fontWeight: 400 }}>
             <EnvironmentOutlined /> {lead.fullName} · {data?.location.summary ?? "…"}
           </Text>
@@ -201,7 +211,7 @@ export function FieldAssignDialog({
           <div style={{ display: "flex", gap: 8 }}>
             <Button onClick={onClose}>Cancel</Button>
             <Button type="primary" loading={saving} disabled={!chosen} onClick={submit}>
-              {chosen ? `${mode === "send" ? "Send" : "Reassign"} to ${chosen.name}` : mode === "send" ? "Send" : "Reassign"}
+              {chosen ? `${mode === "assign" ? "Assign" : "Reassign"} to ${chosen.name}` : mode === "assign" ? "Assign" : "Reassign"}
             </Button>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import type { LeadQuickFilterCounts } from "../../api/lead-api";
 import { appTokens } from "../../utils/design-system";
 
-export type QuickFilterKey = "all" | "myLeads" | "unassigned" | "overdue" | "fofo" | "highScore" | "duplicates";
+export type QuickFilterKey = "all" | "myLeads" | "unassigned" | "fieldQueue" | "overdue" | "fofo" | "highScore" | "duplicates";
 
 interface QuickFilterDef {
   key: QuickFilterKey;
@@ -14,6 +14,9 @@ export const QUICK_FILTERS: QuickFilterDef[] = [
   { key: "all", label: "All leads", dotColor: null, count: (c) => c.all },
   { key: "myLeads", label: "My leads", dotColor: appTokens.primary, count: (c) => c.myLeads },
   { key: "unassigned", label: "Unassigned", dotColor: appTokens.textTertiary, count: (c) => c.unassigned },
+  // Sent to Field Sales but nobody covers the pincode or city - an
+  // admin/manager picks the field person.
+  { key: "fieldQueue", label: "Waiting for field", dotColor: appTokens.warning, count: (c) => c.fieldQueue },
   { key: "overdue", label: "Overdue", dotColor: appTokens.danger, count: (c) => c.overdue },
   { key: "fofo", label: "FOFO", dotColor: appTokens.purple, count: (c) => c.fofo },
   { key: "highScore", label: "High score", dotColor: appTokens.success, count: (c) => c.highScore },

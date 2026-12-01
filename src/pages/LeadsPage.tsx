@@ -116,6 +116,7 @@ export default function LeadsPage() {
       search: debouncedSearch.trim() || undefined,
       ownerId: quickFilter === "myLeads" ? "me" : undefined,
       unassignedOnly: quickFilter === "unassigned" || undefined,
+      fieldQueueOnly: quickFilter === "fieldQueue" || undefined,
       overdueOnly: quickFilter === "overdue" || undefined,
       highScoreOnly: quickFilter === "highScore" || undefined,
       duplicatesOnly: quickFilter === "duplicates" || undefined,
