@@ -190,6 +190,8 @@ export interface FieldCandidate {
   openLeads: number;
   onLeave: boolean;
   recommended: boolean;
+  // Where they work, in words ("Bengaluru Urban, Hoodi B.O +2 more"); null = no territory set.
+  territory: string | null;
 }
 
 export interface FieldRecommendations {
