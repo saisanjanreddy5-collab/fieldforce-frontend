@@ -107,6 +107,17 @@ export async function updateLead(id: string, payload: Partial<CreateLeadPayload>
   return response.data.data;
 }
 
+// Only the location - the box Mark Qualified / Send to Field Sales open.
+// Allowed for anyone who may qualify or send the lead (a call center person
+// without full "edit lead" rights included).
+export async function updateLeadLocation(
+  id: string,
+  payload: Pick<Partial<CreateLeadPayload>, "pincode" | "stateId" | "districtId" | "areaId">
+): Promise<Lead> {
+  const response = await apiClient.patch<ApiSuccess<Lead>>(`/leads/${id}/location`, payload);
+  return response.data.data;
+}
+
 export interface BulkImportResult {
   created: number;
   skipped: { row: number; reason: string }[];
