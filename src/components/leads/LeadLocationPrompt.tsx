@@ -44,7 +44,7 @@ export function LeadLocationPrompt({
   const save = async ({ location }: { location: LeadLocationValue }) => {
     setSaving(true);
     try {
-      const updated = await leadApi.updateLead(lead.id, locationPayload(location));
+      const updated = await leadApi.updateLeadLocation(lead.id, locationPayload(location));
       onSaved(updated);
     } catch (err) {
       const fieldErrors = fieldErrorsFrom(err);
