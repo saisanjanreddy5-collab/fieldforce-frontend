@@ -50,7 +50,7 @@ export interface NavGroup {
 export const SETTINGS_PERMISSIONS = [
   "assignment_rules.view", "approval_bands.view",
   "app_settings.view", "qr_campaigns.view",
-  "users.view",
+  "users.view", "notification_settings.manage",
 ];
 
 export const NAV_GROUPS: NavGroup[] = [

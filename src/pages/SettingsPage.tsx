@@ -13,6 +13,7 @@ import { IntegrationsTab } from "../components/settings/IntegrationsTab";
 import { UsersAccessTab } from "../components/settings/UsersAccessTab";
 import { QrLeadCaptureTab } from "../components/settings/QrLeadCaptureTab";
 import { NotBuiltTab } from "../components/settings/NotBuiltTab";
+import { AlertManagementTab } from "../components/settings/AlertManagementTab";
 import { SETTINGS_PERMISSIONS } from "../components/nav-config";
 import { useHasPermission } from "../hooks/use-permission";
 
@@ -30,7 +31,8 @@ type TabKey =
   | "leave_types"
   | "qr_lead_capture"
   | "whatsapp_api"
-  | "users_access";
+  | "users_access"
+  | "alerts";
 
 const TAB_ROWS: { key: TabKey; label: string }[][] = [
   [
@@ -48,8 +50,14 @@ const TAB_ROWS: { key: TabKey; label: string }[][] = [
   [
     { key: "whatsapp_api", label: "WhatsApp API" },
     { key: "users_access", label: "Users & access" },
+    { key: "alerts", label: "Alerts" },
   ],
 ];
+
+// Tabs only some admins can open (the rest show for anyone who reaches Settings).
+const TAB_PERMISSION: Partial<Record<TabKey, string>> = {
+  alerts: "notification_settings.manage",
+};
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>("integrations");
@@ -105,7 +113,7 @@ export default function SettingsPage() {
       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 20 }}>
         {TAB_ROWS.map((row, idx) => (
           <div key={idx} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {row.map((t) => pill(t.key, t.label))}
+            {row.filter((t) => !TAB_PERMISSION[t.key] || hasPermission(TAB_PERMISSION[t.key]!)).map((t) => pill(t.key, t.label))}
           </div>
         ))}
       </div>
@@ -121,6 +129,7 @@ export default function SettingsPage() {
         {tab === "integrations" && <IntegrationsTab />}
         {tab === "leave_types" && <LeaveTypesTab />}
         {tab === "users_access" && <UsersAccessTab />}
+        {tab === "alerts" && hasPermission("notification_settings.manage") && <AlertManagementTab />}
         {tab === "qr_lead_capture" && <QrLeadCaptureTab />}
         {tab === "whatsapp_api" && (
           <NotBuiltTab

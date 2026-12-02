@@ -36,6 +36,7 @@ export const MODULE_LABELS: Record<string, string> = {
   customers: "Customers",
   call_center: "Call center",
   support_tickets: "Support tickets",
+  notification_settings: "Alert management",
 };
 
 function moduleOf(permission: string): string {
