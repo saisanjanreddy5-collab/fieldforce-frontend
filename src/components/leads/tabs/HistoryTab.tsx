@@ -33,6 +33,7 @@ import { formatDateTime, initials, formatDurationSeconds } from "../../../utils/
 import { appTokens, avatarGradient } from "../../../utils/design-system";
 import { ALL_ACTIVITY_TYPES, TYPE_DOT_COLOR, TYPE_ICON, TYPE_LABEL } from "../../../utils/activity-shared";
 import { useHasPermission } from "../../../hooks/use-permission";
+import { useLiveRefresh } from "../../../hooks/use-live-refresh";
 
 const { Text, Title } = Typography;
 const { TextArea } = Input;
@@ -461,6 +462,8 @@ export function HistoryTab({ leadId, onComposeEmail }: HistoryTabProps) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leadId]);
+  // Live: every change to this lead (by anyone) appears in its History at once.
+  useLiveRefresh(["leads", "activities", "opportunities", "quotes", "fofo-onboarding", "calls", "whatsapp"], load, (c) => c.leadId === leadId);
 
   const keyOf = (entry: LeadTimelineEntry): FilterKey =>
     entry.kind === "activity" ? (entry.activity!.type as ActivityType) : entry.kind === "comment" ? "comment" : "audit";

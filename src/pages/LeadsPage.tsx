@@ -19,6 +19,7 @@ import { ArchivedLeadsModal } from "../components/leads/ArchivedLeadsModal";
 import { exportMultiSheetXlsx } from "../utils/export-xlsx";
 import { appTokens } from "../utils/design-system";
 import { errorMessageFrom } from "../utils/api-error";
+import { LEAD_TOPICS, useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { useBreakpoint } = Grid;
 const { Text } = Typography;
@@ -192,6 +193,23 @@ export default function LeadsPage() {
   useEffect(() => {
     refreshCounts();
   }, []);
+
+  // The lead opened from a link isn't one of the list's rows - refresh it too.
+  useLiveRefresh(
+    ["leads", "opportunities", "activities"],
+    () => {
+      if (!deepLinkedLead) return;
+      leadApi.getLead(deepLinkedLead.id).then(setDeepLinkedLead).catch(() => undefined);
+    },
+    (c) => Boolean(deepLinkedLead) && c.leadId === deepLinkedLead?.id
+  );
+
+  // Live: leads changed by anyone (pushed to me, edited, moved, a call or
+  // meeting logged, a deal won...) show without a refresh.
+  useLiveRefresh(LEAD_TOPICS, () => {
+    load(pager.page);
+    refreshCounts();
+  });
 
   // A new rows-per-page is shown (and remembered) straight away and reloads
   // page 1; a plain page flip only moves once its rows have arrived.

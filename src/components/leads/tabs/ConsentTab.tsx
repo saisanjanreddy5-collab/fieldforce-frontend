@@ -9,6 +9,7 @@ import type { LeadDocument } from "../../../types/fofo-onboarding";
 import { useHasPermission } from "../../../hooks/use-permission";
 import { appTokens } from "../../../utils/design-system";
 import { formatDateTime } from "../../../utils/lead-format";
+import { useLiveRefresh } from "../../../hooks/use-live-refresh";
 
 const { Text } = Typography;
 
@@ -49,6 +50,8 @@ function ConsentEvidenceUpload({ leadId }: { leadId: string }) {
   };
 
   useEffect(load, [leadId]);
+  // Live: consent recorded by someone else shows at once.
+  useLiveRefresh(["leads", "fofo-onboarding"], load, (c) => c.leadId === leadId);
 
   const handleUpload = async (file: File) => {
     try {

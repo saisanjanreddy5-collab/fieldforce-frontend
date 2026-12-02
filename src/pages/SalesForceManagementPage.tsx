@@ -27,6 +27,7 @@ import { STATUS_COLORS, STATUS_OPTIONS } from "../utils/user-status";
 import { appTokens, avatarGradient } from "../utils/design-system";
 import { ListPagination } from "../components/ListPagination";
 import { usePagination } from "../hooks/use-pagination";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -53,14 +54,18 @@ export default function SalesForceManagementPage() {
   const [testAccessOpen, setTestAccessOpen] = useState(false);
   const [resettingPasswordUser, setResettingPasswordUser] = useState<TeamMember | null>(null);
 
-  const load = () => {
-    setLoading(true);
+  const load = (quiet = false) => {
+    if (!quiet) setLoading(true);
     userApi
       .listUsers()
       .then(setUsers)
       .catch(() => message.error("Failed to load team members"))
       .finally(() => setLoading(false));
   };
+  // Live: people added, edited, moved or deactivated by another admin show at once.
+  useLiveRefresh(["users", "levels", "offices", "sales-teams", "delegations", "scheduled-transfers", "user-permission-overrides"], () => {
+    if (hasPermission("users.view")) load(true);
+  });
 
   // Each fetch here is gated behind the same permission that already
   // decides whether its corresponding tab even renders (People ->
@@ -365,7 +370,7 @@ export default function SalesForceManagementPage() {
             {currentTab === "orgChart" && <OrgChartCard users={users} levels={levels} />}
             {currentTab === "levelsAxes" && <LevelsCard onChange={setLevels} />}
             {currentTab === "rolesAccess" && <RolesAccessCard users={users} levels={levels} onLevelsChange={setLevels} />}
-            {currentTab === "reportingLines" && <ReportingLinesCard users={users} onUsersChange={load} />}
+            {currentTab === "reportingLines" && <ReportingLinesCard users={users} onUsersChange={() => load()} />}
             {currentTab === "approvalBands" && <ApprovalBandsCard levels={levels} />}
           </div>
         )}

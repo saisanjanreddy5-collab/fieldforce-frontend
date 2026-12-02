@@ -10,6 +10,7 @@ import { MyDayList } from "../components/MyDayList";
 import { formatCompactNumber, formatPercent } from "../utils/format";
 import { formatCompactCurrency } from "../utils/lead-format";
 import { appTokens } from "../utils/design-system";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -27,10 +28,10 @@ export default function DashboardPage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // quiet = a live update: the numbers change in place, no loading flash.
+  const load = (quiet = false) => {
     if (!user) return;
-
-    setLoading(true);
+    if (!quiet) setLoading(true);
     Promise.all([dashboardApi.getOverview(), dashboardApi.getPipelineByStage(), dashboardApi.getMyActivities(user.id)])
       .then(([overviewData, pipelineData, activityData]) => {
         setOverview(overviewData);
@@ -41,7 +42,11 @@ export default function DashboardPage() {
         message.error("Failed to load dashboard data");
       })
       .finally(() => setLoading(false));
-  }, [user]);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => load(), [user]);
+  // Live: leads, deals and activities changed by anyone update the numbers.
+  useLiveRefresh(["leads", "opportunities", "activities"], () => load(true));
 
   return (
     <div>

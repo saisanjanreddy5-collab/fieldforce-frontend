@@ -17,6 +17,7 @@ import { EXPENSE_TYPE_ICON } from "../utils/expense-icons";
 import { errorMessageFrom } from "../utils/api-error";
 import { NewExpenseClaimModal } from "../components/expenses/NewExpenseClaimModal";
 import { RequestDetailsModal, type ApprovalStep } from "../components/approvals/RequestDetailsModal";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -89,6 +90,8 @@ export default function ExpensesPage() {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, []);
+  // Live: claims decided, paid or raised - shown at once.
+  useLiveRefresh(["expenses", "approvals"], load);
 
   // A manager's claims and their team's claims share one combined view -
   // unlike Leave, the reference here never splits "mine" from "team" into

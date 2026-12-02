@@ -2,6 +2,12 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from "./token-storage";
 import type { ApiSuccess } from "../types/api";
 
+// One id per open browser tab, sent with every request. Live updates carry
+// the id of the tab that made a change, so that tab doesn't reload what it
+// already shows (see NotificationContext / use-live-refresh).
+export const CLIENT_ID: string =
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
+
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   // Needed so the backend's ff_sso_session cookie (set on login, read by
@@ -49,6 +55,7 @@ apiClient.interceptors.request.use(async (config) => {
   if (token) {
     config.headers.set("Authorization", `Bearer ${token}`);
   }
+  config.headers.set("X-Client-Id", CLIENT_ID);
   return config;
 });
 

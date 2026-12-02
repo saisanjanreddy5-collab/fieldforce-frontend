@@ -30,6 +30,7 @@ import { formatDate, initials } from "../../utils/lead-format";
 import { appTokens, avatarGradient } from "../../utils/design-system";
 import { DocumentHistoryButton } from "./DocumentHistoryButton";
 import { errorMessageFrom } from "../../utils/api-error";
+import { useLiveRefresh } from "../../hooks/use-live-refresh";
 
 const { Text, Title } = Typography;
 
@@ -73,8 +74,8 @@ export function FofoHandoffDetail({ leadId }: FofoHandoffDetailProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [pushing, setPushing] = useState(false);
 
-  const load = () => {
-    setLoading(true);
+  const load = (quiet = false) => {
+    if (!quiet) setLoading(true);
     fofoApi
       .getHandoff(leadId)
       .then((h) => {
@@ -85,7 +86,9 @@ export function FofoHandoffDetail({ leadId }: FofoHandoffDetailProps) {
       .finally(() => setLoading(false));
   };
 
-  useEffect(load, [leadId]);
+  useEffect(() => load(), [leadId]);
+  // Live: steps, documents or the push changed by someone else show at once.
+  useLiveRefresh(["fofo-onboarding", "leads"], () => load(true), (c) => c.leadId === leadId);
 
   if (loading || !handoff) {
     return (
@@ -191,17 +194,17 @@ export function FofoHandoffDetail({ leadId }: FofoHandoffDetailProps) {
             <Steps current={currentStep} onChange={setCurrentStep} size="small" items={STEP_LABELS.map((title) => ({ title }))} />
 
             <div style={{ marginTop: 24 }}>
-              {currentStep === 0 && <ApplicantStep leadId={leadId} lead={lead} onSaved={load} onNext={() => setCurrentStep(1)} />}
-              {currentStep === 1 && <StoreStep leadId={leadId} lead={lead} onSaved={load} onNext={() => setCurrentStep(2)} onBack={() => setCurrentStep(0)} />}
+              {currentStep === 0 && <ApplicantStep leadId={leadId} lead={lead} onSaved={() => load()} onNext={() => setCurrentStep(1)} />}
+              {currentStep === 1 && <StoreStep leadId={leadId} lead={lead} onSaved={() => load()} onNext={() => setCurrentStep(2)} onBack={() => setCurrentStep(0)} />}
               {currentStep === 2 && (
-                <DocumentsStep leadId={leadId} documents={documents} canManage={canManage} onChanged={load} onNext={() => setCurrentStep(3)} onBack={() => setCurrentStep(1)} />
+                <DocumentsStep leadId={leadId} documents={documents} canManage={canManage} onChanged={() => load()} onNext={() => setCurrentStep(3)} onBack={() => setCurrentStep(1)} />
               )}
-              {currentStep === 3 && <CommercialsStep leadId={leadId} lead={lead} onSaved={load} onNext={() => setCurrentStep(4)} onBack={() => setCurrentStep(2)} />}
+              {currentStep === 3 && <CommercialsStep leadId={leadId} lead={lead} onSaved={() => load()} onNext={() => setCurrentStep(4)} onBack={() => setCurrentStep(2)} />}
               {currentStep === 4 && (
                 <GoLivePushStep
                   leadId={leadId}
                   lead={lead}
-                  onSaved={load}
+                  onSaved={() => load()}
                   onBack={() => setCurrentStep(3)}
                 />
               )}

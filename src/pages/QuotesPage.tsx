@@ -15,6 +15,7 @@ import { QUOTE_STATUS_COLORS, QUOTE_STATUS_LABELS, QUOTE_STATUS_OPTIONS } from "
 import { NewQuoteModal } from "../components/quotes/NewQuoteModal";
 import { QuoteDetailDrawer } from "../components/quotes/QuoteDetailDrawer";
 import { useIsMobile } from "../hooks/use-is-mobile";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -84,13 +85,18 @@ export default function QuotesPage() {
   // state, so a stale in-flight fetch can't overwrite newer data.
   const loadTokenRef = useRef(0);
 
-  const load = () => {
+  // quiet = a live update: no loading state, the list is swapped in once
+  // it has fully arrived (no shrinking to the first page meanwhile).
+  const load = (quiet = false) => {
     const token = ++loadTokenRef.current;
-    setLoading(true);
-    setStreamProgress(null);
+    if (!quiet) {
+      setLoading(true);
+      setStreamProgress(null);
+    }
     quoteApi
       .listAllQuotes((loadedSoFar, total) => {
         if (loadTokenRef.current !== token) return;
+        if (quiet && loadedSoFar.length < total) return;
         setQuotes(loadedSoFar);
         setLoading(false);
         setStreamProgress(loadedSoFar.length < total ? { loaded: loadedSoFar.length, total } : null);
@@ -103,7 +109,9 @@ export default function QuotesPage() {
       });
   };
 
-  useEffect(load, []);
+  useEffect(() => load(), []);
+  // Live: quotes changed by anyone show without a refresh.
+  useLiveRefresh(["quotes","opportunities"], () => load(true));
 
   // Options come from the quotes themselves, so a filter never offers a
   // person or category that would just return nothing.
@@ -436,7 +444,7 @@ export default function QuotesPage() {
         }}
       />
 
-      <QuoteDetailDrawer quoteId={openQuoteId} onClose={() => setOpenQuoteId(null)} onChanged={load} />
+      <QuoteDetailDrawer quoteId={openQuoteId} onClose={() => setOpenQuoteId(null)} onChanged={() => load()} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { appTokens, avatarGradient } from "../utils/design-system";
 import { StatsRow } from "../components/StatsRow";
 import { ListPagination } from "../components/ListPagination";
 import { usePagination } from "../hooks/use-pagination";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -42,18 +43,26 @@ function FofoOnboardingList() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(null);
 
-  useEffect(() => {
-    setLoading(true);
-    setStreamProgress(null);
+  // quiet = a live update: swapped in once fully loaded, no loading flash.
+  const load = (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setStreamProgress(null);
+    }
     fofoApi
       .listAllFofoOnboardings((loadedSoFar, total) => {
+        if (quiet && loadedSoFar.length < total) return;
         setItems(loadedSoFar);
         setLoading(false);
         setStreamProgress(loadedSoFar.length < total ? { loaded: loadedSoFar.length, total } : null);
       })
       .catch(() => message.error("Failed to load FOFO onboarding handoffs"))
       .finally(() => setLoading(false));
-  }, []);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => load(), []);
+  // Live: handoffs pushed, documents added, leads changed - shown at once.
+  useLiveRefresh(["fofo-onboarding", "leads", "opportunities"], () => load(true));
 
   const pushedCount = useMemo(() => items.filter((i) => i.pushStatus === "pushed").length, [items]);
   const notPushedCount = items.length - pushedCount;

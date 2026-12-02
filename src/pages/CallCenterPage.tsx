@@ -29,6 +29,7 @@ import { useLeadDuplicateCheck } from "../hooks/use-lead-duplicate-check";
 import { ImportLeadsModal } from "../components/leads/ImportLeadsModal";
 import { LeadLocationInput, leadLocationRule, locationPayload, type LeadLocationValue } from "../components/leads/LeadLocationInput";
 import { LeadFilters, type AdvancedFilters } from "../components/leads/LeadFilters";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -115,6 +116,8 @@ export default function CallCenterPage() {
   };
 
   useEffect(load, []);
+  // Live: calls placed or logged (incl. Smartflo) show at once.
+  useLiveRefresh(["call-center", "calls", "activities"], load);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -720,6 +723,8 @@ function MyQueueTab() {
   };
 
   useEffect(load, []);
+  // Live: leads given to this person (or moved on by a teammate) show at once.
+  useLiveRefresh(["leads", "activities"], load);
   const leads = [...callingLeads, ...qualifiedLeads, ...handedOffLeads];
   // Derived, not stored - once a lead leaves this agent's queue entirely
   // (sent to field, no longer theirs), it drops out of `leads` on the next
