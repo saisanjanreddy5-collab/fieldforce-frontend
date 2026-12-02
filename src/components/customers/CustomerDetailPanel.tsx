@@ -63,6 +63,7 @@ import { errorMessageFrom } from "../../utils/api-error";
 import { avatarGradient, appTokens } from "../../utils/design-system";
 import { formatCompactCurrency, formatWholeCurrency, formatDate, formatDateTime, formatExactCurrency, initials } from "../../utils/lead-format";
 import { CREDIT_CATEGORY_COLORS, CUSTOMER_STATUSES, CUSTOMER_STATUS_LABELS, categoryColor, customerRisk } from "./customer-constants";
+import { useLiveRefresh } from "../../hooks/use-live-refresh";
 
 const { Text, Title } = Typography;
 
@@ -530,6 +531,8 @@ function ContactsTab({
   };
 
   useEffect(load, [customerId, showArchivedContacts, showArchivedAddresses]);
+  // Live: contacts / addresses changed by someone else show at once.
+  useLiveRefresh(["customer-contacts", "customer-addresses", "customers"], load, (c) => c.customerId === customerId || (c.topic === "customers" && c.id === customerId) || (!c.customerId && c.topic !== "customers"));
 
   const removeContact = async (id: string) => {
     try {
@@ -873,6 +876,8 @@ function TransactionsTab({
     customerApi.getTransactions(customerId).then(setItems).catch(() => setItems([]));
   };
   useEffect(load, [customerId]);
+  // Live: orders, invoices and payments added by someone else show at once.
+  useLiveRefresh(["sales-orders", "invoices", "payments"], load, (c) => !c.customerId || c.customerId === customerId);
 
   if (items === null) return <Skeleton active paragraph={{ rows: 3 }} />;
 
@@ -1039,10 +1044,12 @@ export function CustomerDetailPanel({ customerId, onChanged }: CustomerDetailPan
   const { call: startCall, callingKey } = useClickToCall();
   const [emailOpen, setEmailOpen] = useState(false);
 
-  const load = () => {
+  const load = (quiet = false) => {
     if (!customerId) return;
-    setLoading(true);
-    setLoadFailed(false);
+    if (!quiet) {
+      setLoading(true);
+      setLoadFailed(false);
+    }
     // Only the customer itself is required - the reassignment dropdown's
     // user list needs users.view, which agent-tier owners (who can still
     // have customers.update) don't have, and states is best-effort display
@@ -1067,6 +1074,8 @@ export function CustomerDetailPanel({ customerId, onChanged }: CustomerDetailPan
     if (customerId) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerId]);
+  // Live: this customer changed by someone else (details, owner, credit) shows at once.
+  useLiveRefresh(["customers", "opportunities", "leads"], () => load(true), (c) => c.customerId === customerId || c.id === customerId);
 
   const applyUpdate = async (payload: Parameters<typeof customerApi.updateCustomer>[1]) => {
     if (!customerId) return;
@@ -1139,7 +1148,7 @@ export function CustomerDetailPanel({ customerId, onChanged }: CustomerDetailPan
     return (
       <div style={{ minHeight: 320, display: "flex", alignItems: "center", justifyContent: "center", padding: 40 }}>
         <Empty description="Couldn't load this customer" image={Empty.PRESENTED_IMAGE_SIMPLE}>
-          <Button size="small" onClick={load}>
+          <Button size="small" onClick={() => load()}>
             Retry
           </Button>
         </Empty>
@@ -1275,7 +1284,7 @@ export function CustomerDetailPanel({ customerId, onChanged }: CustomerDetailPan
             <ContactsTab customerId={customer.id} leadId={customer.leadId} canUpdate={canUpdate} onOpenWhatsApp={canViewWhatsApp ? () => setWhatsAppOpen(true) : undefined} />
           )}
           {tab === "transactions" && (
-            <TransactionsTab key={txRefreshKey} customerId={customer.id} canCreate={canCreateTransaction} onDataChanged={load} />
+            <TransactionsTab key={txRefreshKey} customerId={customer.id} canCreate={canCreateTransaction} onDataChanged={() => load()} />
           )}
           {tab === "activity" && <ActivityTimelineTab customerId={customer.id} />}
         </div>

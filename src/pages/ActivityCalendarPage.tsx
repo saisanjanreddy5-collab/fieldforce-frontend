@@ -14,6 +14,7 @@ import { CalendarGrid } from "../components/calendar/CalendarGrid";
 import { NewActivityModal } from "../components/calendar/NewActivityModal";
 import { StatsRow } from "../components/StatsRow";
 import { useIsMobile } from "../hooks/use-is-mobile";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 type ViewMode = "day" | "week" | "month";
@@ -63,6 +64,8 @@ export default function ActivityCalendarPage() {
   useEffect(() => {
     loadView();
   }, [loadView]);
+  // Live: calls, meetings and visits booked or moved by anyone show at once.
+  useLiveRefresh(["activities", "leads"], loadView);
 
   const activitiesByDay = useMemo(() => {
     const map = new Map<string, Activity[]>();

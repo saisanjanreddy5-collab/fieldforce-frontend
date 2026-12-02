@@ -10,6 +10,7 @@ import { appTokens } from "../../utils/design-system";
 import { QUOTE_STATUS_COLORS, QUOTE_STATUS_LABELS, QUOTE_STATUS_OPTIONS } from "./quote-constants";
 import { LineItemsEditor } from "./LineItemsEditor";
 import { QuoteVersionView } from "./QuoteVersionView";
+import { useLiveRefresh } from "../../hooks/use-live-refresh";
 
 const { Text, Title } = Typography;
 
@@ -36,9 +37,9 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged }: QuoteDetailDr
   const [viewingVersion, setViewingVersion] = useState<QuoteVersion | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
-  const load = () => {
+  const load = (quiet = false) => {
     if (!quoteId) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setLoadFailed(false);
     quoteApi
       .getQuote(quoteId)
@@ -56,6 +57,15 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged }: QuoteDetailDr
     if (quoteId) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quoteId]);
+  // Live: this quote changed by someone else (new version, status) shows at
+  // once - but never while it's being edited here.
+  useLiveRefresh(
+    ["quotes"],
+    () => {
+      if (!editing) load(true);
+    },
+    (c) => c.id === quoteId
+  );
 
   const downloadPdf = async () => {
     if (!quoteId || !detail) return;
@@ -131,7 +141,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged }: QuoteDetailDr
           // Finished loading with nothing to show = the request failed; a
           // skeleton here would shimmer forever.
           <Empty description="Couldn't load this quote" style={{ padding: 40 }}>
-            <Button size="small" onClick={load}>
+            <Button size="small" onClick={() => load()}>
               Retry
             </Button>
           </Empty>

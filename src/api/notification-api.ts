@@ -66,7 +66,21 @@ export async function deleteNotification(id: string): Promise<number> {
 export type StreamEvent =
   | { event: "ready"; data: { unreadCount: number } }
   | { event: "notification"; data: { notification: AppNotification; unreadCount: number } }
-  | { event: "unread_count"; data: { unreadCount: number } };
+  | { event: "unread_count"; data: { unreadCount: number } }
+  | { event: "data_changed"; data: DataChange };
+
+// "This kind of record changed" (no data - screens reload through the normal
+// APIs). topic = the API area: leads, opportunities, activities, quotes,
+// customers, leave, expenses, users, whatsapp, calls, ... "*" = maybe anything
+// (sent after the live connection was down for a while).
+export interface DataChange {
+  topic: string;
+  id?: string;
+  leadId?: string;
+  customerId?: string;
+  opportunityId?: string;
+  origin?: string;
+}
 
 // The live connection behind the bell (Server-Sent Events read with fetch,
 // so the login token travels in a header like every other request). Calls

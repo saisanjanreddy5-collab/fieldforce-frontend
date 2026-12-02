@@ -27,6 +27,7 @@ import { ConsentTab } from "./tabs/ConsentTab";
 import { DocumentsTab } from "./tabs/DocumentsTab";
 import { EmailComposeDrawer } from "../calendar/EmailComposeDrawer";
 import { WhatsAppDrawer } from "../whatsapp/WhatsAppDrawer";
+import { useLiveRefresh } from "../../hooks/use-live-refresh";
 
 const { Text } = Typography;
 
@@ -132,7 +133,7 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
   };
 
   const canViewOpportunities = hasPermission("opportunities.view");
-  const loadOpportunities = () => {
+  const loadOpportunities = (quiet = false) => {
     // Call Center holds neither opportunities.view nor quotes.view by design
     // (see role-permission-service.ts) - fetching this anyway, just to feed
     // a tab they'll never see, was exactly what produced a "Failed to load
@@ -141,7 +142,7 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
       setOpportunitiesLoading(false);
       return;
     }
-    setOpportunitiesLoading(true);
+    if (!quiet) setOpportunitiesLoading(true);
     opportunityApi
       .listOpportunitiesForLead(lead.id)
       .then(forThisLead(setOpportunities))
@@ -156,9 +157,9 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
   const [handoff, setHandoff] = useState<FofoHandoff | null>(null);
   const [handoffLoading, setHandoffLoading] = useState(canViewOnboarding);
 
-  const loadHandoff = () => {
+  const loadHandoff = (quiet = false) => {
     if (!canViewOnboarding) return;
-    setHandoffLoading(true);
+    if (!quiet) setHandoffLoading(true);
     fofoOnboardingApi
       .getHandoff(lead.id)
       .then(forThisLead(setHandoff))
@@ -172,8 +173,8 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
   const [activities, setActivities] = useState<Activity[]>([]);
   const [activitiesLoading, setActivitiesLoading] = useState(true);
 
-  const loadActivities = () => {
-    setActivitiesLoading(true);
+  const loadActivities = (quiet = false) => {
+    if (!quiet) setActivitiesLoading(true);
     activityApi
       .listActivitiesForLead(lead.id)
       .then(forThisLead(setActivities))
@@ -206,6 +207,18 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
     loadActivities();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead.id]);
+
+  // Live: anything about THIS lead changed by someone else (a call logged, a
+  // meeting booked, a deal moved, a document added) shows without a refresh.
+  useLiveRefresh(
+    ["leads", "activities", "opportunities", "quotes", "fofo-onboarding", "calls"],
+    () => {
+      loadOpportunities(true);
+      loadHandoff(true);
+      loadActivities(true);
+    },
+    (c) => c.leadId === lead.id
+  );
 
   const handleCreateMeeting = async (values: MeetingFormValues) => {
     setCreatingMeeting(true);
@@ -289,20 +302,20 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
               leadId={lead.id}
               opportunities={opportunities}
               loading={opportunitiesLoading}
-              onChanged={loadOpportunities}
+              onChanged={() => loadOpportunities()}
               leadStatus={lead.status}
               leadOwnerRole={lead.ownerRole}
             />
           )}
           {activeTabKey === "activity" && (
-            <ActivityTab leadId={lead.id} activities={activities} loading={activitiesLoading} onChanged={loadActivities} />
+            <ActivityTab leadId={lead.id} activities={activities} loading={activitiesLoading} onChanged={() => loadActivities()} />
           )}
           {activeTabKey === "history" && (
             <HistoryTab leadId={lead.id} onComposeEmail={() => setEmailOpen(true)} />
           )}
           {activeTabKey === "consent" && <ConsentTab leadId={lead.id} />}
           {activeTabKey === "documents" && (
-            <DocumentsTab lead={lead} canView={canViewOnboarding} loading={handoffLoading} handoff={handoff} onChanged={loadHandoff} />
+            <DocumentsTab lead={lead} canView={canViewOnboarding} loading={handoffLoading} handoff={handoff} onChanged={() => loadHandoff()} />
           )}
         </div>
       </div>

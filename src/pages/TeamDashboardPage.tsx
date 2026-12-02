@@ -15,6 +15,7 @@ import { appTokens } from "../utils/design-system";
 import { StatsRow } from "../components/StatsRow";
 import { ListPagination } from "../components/ListPagination";
 import { usePagination } from "../hooks/use-pagination";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -52,8 +53,8 @@ export default function TeamDashboardPage() {
   const [peers, setPeers] = useState<LeaveContextPerson[]>([]);
   const [expenseTypes, setExpenseTypes] = useState<ExpenseType[]>([]);
 
-  const load = () => {
-    setLoading(true);
+  const load = (quiet = false) => {
+    if (!quiet) setLoading(true);
     teamDashboardApi
       .getTeamAvailability()
       .then(setData)
@@ -61,7 +62,9 @@ export default function TeamDashboardPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(load, []);
+  useEffect(() => load(), []);
+  // Live: check-ins, leave, activities and people changes show at once.
+  useLiveRefresh(["attendance", "leave", "activities", "leads", "users", "opportunities"], () => load(true));
 
   useEffect(() => {
     leaveApi.getMyBalances().then(setBalances).catch(() => undefined);

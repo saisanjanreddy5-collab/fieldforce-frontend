@@ -14,6 +14,7 @@ import { formatCompactCurrency, initials } from "../utils/lead-format";
 import { categoryColor, customerRisk } from "../components/customers/customer-constants";
 import { CustomerDetailPanel } from "../components/customers/CustomerDetailPanel";
 import { useIsMobile } from "../hooks/use-is-mobile";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 export default function CustomersPage() {
@@ -35,13 +36,18 @@ export default function CustomersPage() {
   // state, so a stale in-flight fetch can't overwrite newer data.
   const loadTokenRef = useRef(0);
 
-  const load = () => {
+  // quiet = a live update: no loading state, the list is swapped in once
+  // it has fully arrived (no shrinking to the first page meanwhile).
+  const load = (quiet = false) => {
     const token = ++loadTokenRef.current;
-    setLoading(true);
-    setStreamProgress(null);
+    if (!quiet) {
+      setLoading(true);
+      setStreamProgress(null);
+    }
     customerApi
       .listAllCustomers((loadedSoFar, total) => {
         if (loadTokenRef.current !== token) return;
+        if (quiet && loadedSoFar.length < total) return;
         setCustomers(loadedSoFar);
         setSelectedId((current) => current ?? loadedSoFar[0]?.id ?? null);
         setLoading(false);
@@ -55,7 +61,9 @@ export default function CustomersPage() {
       });
   };
 
-  useEffect(load, []);
+  useEffect(() => load(), []);
+  // Live: customers (and their orders, invoices, payments) changed by anyone show at once.
+  useLiveRefresh(["customers","customer-contacts","customer-addresses","sales-orders","invoices","payments","opportunities","leads"], () => load(true));
   useEffect(() => {
     salesTeamApi.listStates().then(setStates).catch(() => setStates([]));
   }, []);
@@ -347,7 +355,7 @@ export default function CustomersPage() {
             overflowY: "auto",
           }}
         >
-          <CustomerDetailPanel customerId={selectedId} onChanged={load} />
+          <CustomerDetailPanel customerId={selectedId} onChanged={() => load()} />
         </div>
       </div>
     </div>

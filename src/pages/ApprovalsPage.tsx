@@ -15,6 +15,7 @@ import { StatsRow } from "../components/StatsRow";
 import { ListPagination } from "../components/ListPagination";
 import { usePagination } from "../hooks/use-pagination";
 import { useIsMobile } from "../hooks/use-is-mobile";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Text, Title } = Typography;
 const { TextArea } = Input;
@@ -73,6 +74,8 @@ export default function ApprovalsPage() {
   };
 
   useEffect(() => load(), []);
+  // Live: new, cancelled or decided leave / expense requests show at once.
+  useLiveRefresh(["leave", "expenses", "approvals"], () => load(true));
 
   const switchView = (next: ViewKey) => {
     setView(next);

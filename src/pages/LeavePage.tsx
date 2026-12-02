@@ -19,6 +19,7 @@ import { LeaveStatusTag } from "../components/leave/LeaveStatusTag";
 import { ListPagination } from "../components/ListPagination";
 import { usePagination } from "../hooks/use-pagination";
 import { RequestDetailsModal, type ApprovalStep } from "../components/approvals/RequestDetailsModal";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Title, Text } = Typography;
 
@@ -84,6 +85,8 @@ export default function LeavePage() {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, []);
+  // Live: my requests decided, team requests raised - shown at once.
+  useLiveRefresh(["leave", "approvals"], load);
 
   const handleCancel = async (id: string) => {
     try {

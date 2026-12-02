@@ -23,6 +23,7 @@ import { exportToXlsx } from "../utils/export-xlsx";
 import { appTokens } from "../utils/design-system";
 import { StatsRow } from "../components/StatsRow";
 import { useIsMobile } from "../hooks/use-is-mobile";
+import { useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { Text } = Typography;
 const CATEGORY_OPTIONS = Object.keys(CATEGORY_COLORS).map((c) => ({ value: c, label: c }));
@@ -68,13 +69,18 @@ export default function OpportunitiesPage() {
   // discarded on arrival instead of overwriting newer data.
   const loadTokenRef = useRef(0);
 
-  const load = () => {
+  // quiet = a live update: no loading state, the list is swapped in once
+  // it has fully arrived (no shrinking to the first page meanwhile).
+  const load = (quiet = false) => {
     const token = ++loadTokenRef.current;
-    setLoading(true);
-    setStreamProgress(null);
+    if (!quiet) {
+      setLoading(true);
+      setStreamProgress(null);
+    }
     opportunityApi
       .listAllOpportunities((loadedSoFar, total) => {
         if (loadTokenRef.current !== token) return;
+        if (quiet && loadedSoFar.length < total) return;
         // Real data appears the moment the first page lands - loading only
         // gates the initial skeleton, never a second blank screen while the
         // rest streams in behind it.
@@ -90,7 +96,9 @@ export default function OpportunitiesPage() {
       });
   };
 
-  useEffect(load, []);
+  useEffect(() => load(), []);
+  // Live: deals changed by anyone show without a refresh.
+  useLiveRefresh(["opportunities","leads","quotes"], () => load(true));
 
   // Deep link from global search ("/opportunities?opportunityId=...") -
   // fetches that one opportunity and opens it in the same edit drawer a
@@ -390,7 +398,7 @@ export default function OpportunitiesPage() {
         }}
       />
 
-      <ArchivedOpportunitiesModal open={archivedOpen} onClose={() => setArchivedOpen(false)} onRestored={load} />
+      <ArchivedOpportunitiesModal open={archivedOpen} onClose={() => setArchivedOpen(false)} onRestored={() => load()} />
     </div>
   );
 }
