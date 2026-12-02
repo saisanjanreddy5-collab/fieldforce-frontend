@@ -23,10 +23,11 @@ export interface TeamMember {
   officeId: string | null;
   divisionChannelId: string | null;
   customerCategoryId: string | null;
-  // Field employees only - the pincodes they service, filled from their
-  // locations (more than one person can share a pincode on purpose, so a
-  // lead can be swapped between them).
+  // Field employees only - pincodes typed in by hand, listed only for someone
+  // with no saved locations (a whole-state location covers thousands; those
+  // aren't sent). pincodeCount = how many they cover in total.
   pincodes: string[];
+  pincodeCount: number;
   // The locations they cover - their pincodes are filled from these.
   territories: UserTerritory[];
   isActive: boolean;
@@ -58,7 +59,9 @@ export interface UserTerritorySummary {
   userId: string;
   userName: string;
   territories: UserTerritory[];
+  /** Every pincode only when one person was asked for (?userId=). */
   pincodes: string[];
+  pincodeCount: number;
 }
 
 export interface CreateUserPayload {

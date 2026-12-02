@@ -29,6 +29,8 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const CustomersPage = lazy(() => import("./pages/CustomersPage"));
 const CallCenterPage = lazy(() => import("./pages/CallCenterPage"));
 const QrCapturePage = lazy(() => import("./pages/QrCapturePage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const AlertSettingsPage = lazy(() => import("./pages/AlertSettingsPage"));
 
 // "/" is also this app's catch-all redirect target (see the final Route
 // below), so a plain permission check here can't just redirect to "/" on
@@ -84,7 +86,8 @@ function Gate({ path, children }: { path: string; children: React.ReactElement }
 function App() {
   return (
     <ConfigProvider theme={appTheme} getPopupContainer={() => document.body}>
-      <AntApp>
+      {/* Alert pop-up cards sit just below the header, never over it; at most 3 at once. */}
+      <AntApp notification={{ top: 68, maxCount: 3 }}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route
@@ -116,6 +119,9 @@ function App() {
               <Route path="/settings" element={<Gate path="/settings"><SettingsPage /></Gate>} />
               <Route path="/customers" element={<Gate path="/customers"><CustomersPage /></Gate>} />
               <Route path="/call-center" element={<Gate path="/call-center"><CallCenterPage /></Gate>} />
+              {/* Everyone's own alerts - no permission needed, like their profile. */}
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/notifications/settings" element={<AlertSettingsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

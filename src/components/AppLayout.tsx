@@ -13,6 +13,8 @@ import { appTokens, avatarGradient } from "../utils/design-system";
 import { roleLabel } from "../utils/format";
 import { useIsMobile } from "../hooks/use-is-mobile";
 import { APP_NAME, BrandMark } from "./BrandMark";
+import { NotificationProvider } from "../context/NotificationContext";
+import { NotificationBell } from "./notifications/NotificationBell";
 
 const { Header, Sider, Content } = Layout;
 function Logo({ collapsed }: { collapsed: boolean }) {
@@ -83,7 +85,7 @@ export function AppLayout() {
       )[0],
     [location.pathname]
   );
-  const currentModuleLabel = currentLeaf?.label ?? "CRM";
+  const currentModuleLabel = currentLeaf?.label ?? (location.pathname.startsWith("/notifications") ? "Notifications" : "CRM");
 
   // The Microsoft OAuth round-trip lands back here (the app root) regardless
   // of which page Connect was opened from, since AppLayout is mounted for
@@ -126,6 +128,7 @@ export function AppLayout() {
   // "scroll chaining" problem where scrolling inside the sidebar leaks out
   // into scrolling the whole page.
   return (
+    <NotificationProvider>
     <Layout style={{ height: "100vh", overflow: "hidden" }}>
       {isMobile ? (
         <Drawer
@@ -209,6 +212,7 @@ export function AppLayout() {
             {isMobile && (
               <Button type="text" icon={<SearchOutlined />} aria-label="Search" onClick={() => setMobileSearchOpen(true)} />
             )}
+            <NotificationBell />
             <div
               onClick={() => setProfileOpen(true)}
               style={{ display: "flex", alignItems: "center", gap: 9, cursor: "pointer" }}
@@ -258,5 +262,6 @@ export function AppLayout() {
         <GlobalSearch fullWidth autoFocus onNavigate={() => setMobileSearchOpen(false)} />
       </Modal>
     </Layout>
+    </NotificationProvider>
   );
 }
