@@ -252,10 +252,3 @@ export async function archiveLead(id: string): Promise<void> {
 export async function restoreLead(id: string): Promise<void> {
   await apiClient.patch(`/leads/${id}/restore`);
 }
-
-// keptLeadId stays; duplicateLeadId's calls, quotes, documents, history etc.
-// move onto it and it is archived. Returns the kept lead.
-export async function mergeLeads(keptLeadId: string, duplicateLeadId: string): Promise<Lead> {
-  const response = await apiClient.post<ApiSuccess<Lead>>(`/leads/${keptLeadId}/merge`, { duplicateLeadId });
-  return response.data.data;
-}
