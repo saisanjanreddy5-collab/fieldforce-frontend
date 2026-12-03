@@ -18,6 +18,7 @@ import { ScrollableTabBar } from "../ScrollableTabBar";
 import { LeadSnapshot } from "./LeadSnapshot";
 import { LeadAssignmentPanel } from "./LeadAssignmentPanel";
 import { LeadArchiveAction } from "./LeadArchiveAction";
+import { LeadMergeAction } from "./LeadMergeAction";
 import { CallCenterStageActions } from "./CallCenterStageActions";
 import { OverviewTab } from "./tabs/OverviewTab";
 import { OpportunitiesTab } from "./tabs/OpportunitiesTab";
@@ -272,6 +273,7 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
           <>
             <CallCenterStageActions lead={lead} onChanged={(updated) => onLeadUpdated?.(updated)} variant="secondary" />
             <LeadAssignmentPanel lead={lead} onChanged={(updated) => onLeadUpdated?.(updated)} variant="secondary" />
+            <LeadMergeAction lead={lead} onChanged={() => onLeadUpdated?.()} />
             <LeadArchiveAction lead={lead} onChanged={() => onLeadUpdated?.()} />
           </>
         }

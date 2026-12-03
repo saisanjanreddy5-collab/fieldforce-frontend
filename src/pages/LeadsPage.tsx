@@ -88,9 +88,10 @@ export default function LeadsPage() {
   // state rather than merged into `leads` - that array gets wholly replaced
   // by the normal paginated/filtered load below, which would otherwise
   // evict this lead moments after it appears if it isn't part of that
-  // query's results.
+  // query's results. Re-runs whenever a new ?leadId= arrives, so a link
+  // followed while already on this page (global search, Merge) opens too.
+  const leadIdParam = searchParams.get("leadId");
   useEffect(() => {
-    const leadIdParam = searchParams.get("leadId");
     if (!leadIdParam) return;
     setDeepLinkedTab(searchParams.get("tab") ?? undefined);
     leadApi
@@ -110,7 +111,7 @@ export default function LeadsPage() {
       { replace: true }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [leadIdParam]);
 
   const filters: LeadListFilters = useMemo(
     () => ({
