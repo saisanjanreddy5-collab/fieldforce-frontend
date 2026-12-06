@@ -304,6 +304,8 @@ export function LeadDetail({ lead, showOwner, onEdit, initialTab, onLeadUpdated 
               onChanged={() => loadOpportunities()}
               leadStatus={lead.status}
               leadOwnerRole={lead.ownerRole}
+              lead={lead}
+              onLeadUpdated={(updated) => onLeadUpdated?.(updated)}
             />
           )}
           {activeTabKey === "activity" && (

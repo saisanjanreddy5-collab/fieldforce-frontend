@@ -15,6 +15,7 @@ export function LeadLocationPrompt({
   lead,
   open,
   actionLabel,
+  reason = "it's what finds the right field person",
   onCancel,
   onSaved,
 }: {
@@ -22,6 +23,8 @@ export function LeadLocationPrompt({
   open: boolean;
   // What happens next, e.g. "mark this lead Qualified".
   actionLabel: string;
+  // Why the location is needed (shown after the action).
+  reason?: string;
   onCancel: () => void;
   onSaved: (updated: Lead) => void;
 }) {
@@ -68,7 +71,7 @@ export function LeadLocationPrompt({
       width={560}
     >
       <Text type="secondary" style={{ display: "block", marginBottom: 14 }}>
-        The city is needed to {actionLabel} - it's what finds the right field person. The pincode fills it in.
+        The city is needed to {actionLabel} - {reason}. The pincode fills it in.
       </Text>
       <Form form={form} layout="vertical" onFinish={save} requiredMark={false}>
         <Form.Item name="location" rules={[leadLocationRule(true)]} style={{ marginBottom: 0 }}>
