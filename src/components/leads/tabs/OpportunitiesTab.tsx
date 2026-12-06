@@ -7,6 +7,9 @@ import { formatCompactCurrency, formatDate } from "../../../utils/lead-format";
 import { useHasPermission } from "../../../hooks/use-permission";
 import { FLC_STAGE, NEW_STAGE, SLC_STAGE } from "../../../utils/lead-constants";
 import { appTokens } from "../../../utils/design-system";
+import { errorMessageFrom } from "../../../utils/api-error";
+import type { Lead } from "../../../types/lead";
+import { LeadLocationPrompt } from "../LeadLocationPrompt";
 
 const { Text, Title } = Typography;
 
@@ -30,6 +33,9 @@ interface OpportunitiesTabProps {
    * "Qualified" while still sitting with Call Center, not yet pushed. Owner
    * role only becomes "agent" once a field employee actually owns it. */
   leadOwnerRole: string | null;
+  /** The lead itself - its location is asked for (once) before the first deal. */
+  lead: Lead;
+  onLeadUpdated: (updated: Lead) => void;
 }
 
 interface NewOpportunityFormValues {
@@ -38,12 +44,16 @@ interface NewOpportunityFormValues {
   closeDate?: string;
 }
 
-export function OpportunitiesTab({ leadId, opportunities, loading, onChanged, leadStatus, leadOwnerRole }: OpportunitiesTabProps) {
+export function OpportunitiesTab({ leadId, opportunities, loading, onChanged, leadStatus, leadOwnerRole, lead, onLeadUpdated }: OpportunitiesTabProps) {
   const hasPermission = useHasPermission();
   const notYetQualified = CALL_CENTER_TIER_STAGES.includes(leadStatus);
   const notYetSentToField = !notYetQualified && leadOwnerRole !== "agent";
   const createDisabled = notYetQualified || notYetSentToField;
   const [modalOpen, setModalOpen] = useState(false);
+  // A deal needs the customer's location: a lead a field person added
+  // themselves may not have it yet - asked for here, then the deal form opens.
+  const [locationOpen, setLocationOpen] = useState(false);
+  const startNewOpportunity = () => (lead.districtId ? setModalOpen(true) : setLocationOpen(true));
   const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm<NewOpportunityFormValues>();
 
@@ -55,8 +65,8 @@ export function OpportunitiesTab({ leadId, opportunities, loading, onChanged, le
       setModalOpen(false);
       form.resetFields();
       onChanged();
-    } catch {
-      message.error("Failed to create opportunity");
+    } catch (err) {
+      message.error(errorMessageFrom(err, "Failed to create opportunity"));
     } finally {
       setSubmitting(false);
     }
@@ -105,7 +115,7 @@ export function OpportunitiesTab({ leadId, opportunities, loading, onChanged, le
                   : undefined
             }
           >
-            <Button type="primary" disabled={createDisabled} onClick={() => setModalOpen(true)}>
+            <Button type="primary" disabled={createDisabled} onClick={startNewOpportunity}>
               + New opportunity
             </Button>
           </Tooltip>
@@ -168,6 +178,19 @@ export function OpportunitiesTab({ leadId, opportunities, loading, onChanged, le
           </Form.Item>
         </Form>
       </Modal>
+
+      <LeadLocationPrompt
+        lead={lead}
+        open={locationOpen}
+        actionLabel="create an opportunity"
+        reason="the deal needs to know where the customer is"
+        onCancel={() => setLocationOpen(false)}
+        onSaved={(updated) => {
+          setLocationOpen(false);
+          onLeadUpdated(updated);
+          setModalOpen(true);
+        }}
+      />
     </div>
   );
 }
