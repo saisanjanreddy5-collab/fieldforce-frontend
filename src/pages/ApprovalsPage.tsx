@@ -9,6 +9,7 @@ import type { ApprovalHistoryItem, ApprovalItemType, ApprovalInbox, ApprovalQueu
 import type { LeaveRequest } from "../types/leave";
 import type { ExpenseClaim } from "../types/expense";
 import { errorMessageFrom } from "../utils/api-error";
+import { awaitingSecondApproval, expenseDecisionMessage } from "../utils/expense-format";
 import { appTokens } from "../utils/design-system";
 import { formatCompactCurrency } from "../utils/lead-format";
 import { StatsRow } from "../components/StatsRow";
@@ -506,7 +507,10 @@ function ExpenseDetail({ item, onDecided }: { item: ApprovalItem; onDecided?: ()
   const decide = async (decision: "approved" | "rejected") => {
     setSaving(true);
     try {
-      await expenseApi.decideExpenseClaim(claim.id, decision, note.trim() || undefined);
+      const updated = await expenseApi.decideExpenseClaim(claim.id, decision, note.trim() || undefined);
+      // Still pending = a second approval follows; say so, so it doesn't
+      // look like the approval didn't go through.
+      if (awaitingSecondApproval(updated)) message.success(expenseDecisionMessage(updated, decision));
       onDecided?.();
     } catch (err) {
       message.error(errorMessageFrom(err, "Failed to record decision"));
