@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Avatar, Button, Drawer, Empty, Table, Tag, Typography, message } from "antd";
 import { PlusOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { useSearchParams } from "react-router-dom";
@@ -12,7 +12,7 @@ import { StatsRow } from "../components/StatsRow";
 import { ListPagination } from "../components/ListPagination";
 import { usePagination } from "../hooks/use-pagination";
 import { initials, formatCompactCurrency, formatExactCurrency } from "../utils/lead-format";
-import { formatExpenseDate, limitUnitSuffix } from "../utils/expense-format";
+import { awaitingSecondApproval, currentApproverLabel, expenseDecisionMessage, formatExpenseDate, limitUnitSuffix } from "../utils/expense-format";
 import { EXPENSE_TYPE_ICON } from "../utils/expense-icons";
 import { errorMessageFrom } from "../utils/api-error";
 import { NewExpenseClaimModal } from "../components/expenses/NewExpenseClaimModal";
@@ -145,8 +145,8 @@ export default function ExpensesPage() {
   const handleDecision = async (id: string, decision: "approved" | "rejected") => {
     setActing({ id, action: decision });
     try {
-      await expenseApi.decideExpenseClaim(id, decision);
-      message.success(`Claim ${decision}`);
+      const updated = await expenseApi.decideExpenseClaim(id, decision);
+      message.success(expenseDecisionMessage(updated, decision));
       load();
     } catch (err) {
       message.error(errorMessageFrom(err, "Failed to record decision"));
@@ -347,15 +347,25 @@ export default function ExpensesPage() {
               </Text>
             ),
           },
-          { title: "Approver", key: "approver", render: (_, c) => c.approverName ?? (c.status === "pending" ? "Any Admin" : "-") },
+          {
+            title: "Approver",
+            key: "approver",
+            // Pending: who it's waiting on now (the second approver once the
+            // first has approved); decided: who decided it.
+            render: (_, c) =>
+              awaitingSecondApproval(c) ? (
+                <div style={{ lineHeight: 1.3 }}>
+                  <div>{currentApproverLabel(c)}</div>
+                  <Text style={{ fontSize: 11, color: appTokens.textTertiary }}>{c.approverName ?? "1st approver"} approved</Text>
+                </div>
+              ) : (
+                c.approverName ?? (c.status === "pending" ? "Any Admin" : "-")
+              ),
+          },
           {
             title: "Status",
             key: "status",
-            render: (_, c) => (
-              <Tag style={{ color: STATUS_COLOR[c.status], background: `${STATUS_COLOR[c.status]}17`, border: "none", fontWeight: 600 }}>
-                {c.status[0].toUpperCase() + c.status.slice(1)}
-              </Tag>
-            ),
+            render: (_, c) => <ExpenseStatusTag claim={c} />,
           },
           {
             title: "",
@@ -422,11 +432,7 @@ export default function ExpensesPage() {
           open
           onClose={() => setViewing(null)}
           title={`EXP-${viewing.claimNumber} - ${viewing.title}`}
-          status={
-            <Tag style={{ color: STATUS_COLOR[viewing.status], background: `${STATUS_COLOR[viewing.status]}17`, border: "none", fontWeight: 600, margin: 0 }}>
-              {viewing.status[0].toUpperCase() + viewing.status.slice(1)}
-            </Tag>
-          }
+          status={<ExpenseStatusTag claim={viewing} style={{ margin: 0 }} />}
           fields={[
             { label: "Person", value: viewing.userName ?? "-" },
             { label: "Type", value: types.find((t) => t.key === viewing.expenseTypeKey)?.label ?? viewing.expenseTypeKey },
@@ -508,6 +514,18 @@ export default function ExpensesPage() {
         initialTypeKey={prefillTypeKey}
       />
     </div>
+  );
+}
+
+// "Pending · 2nd approval" once the first approver has said yes, so an
+// approved-but-not-final claim doesn't look untouched.
+function ExpenseStatusTag({ claim, style }: { claim: ExpenseClaim; style?: CSSProperties }) {
+  const color = STATUS_COLOR[claim.status];
+  const label = claim.status[0].toUpperCase() + claim.status.slice(1);
+  return (
+    <Tag style={{ color, background: `${color}17`, border: "none", fontWeight: 600, ...style }}>
+      {awaitingSecondApproval(claim) ? `${label} · 2nd approval` : label}
+    </Tag>
   );
 }
 

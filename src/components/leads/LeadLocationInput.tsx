@@ -94,11 +94,14 @@ export function LeadLocationInput({
         const area = keepArea ?? (areas.length === 1 ? areas[0] : undefined);
         const districts = [...new Set(areas.map((a) => a.cityId))];
         const st = [...new Set(areas.map((a) => a.stateId))];
+        // A pincode spanning two cities: a saved city that is one of them
+        // (e.g. set from the mobile app without an area) is kept, not wiped.
+        const keepCity = !area ? areas.find((a) => a.cityId === current.districtId) : undefined;
         const next: LeadLocationValue = {
           pincode: pin,
           areaId: area?.id,
-          districtId: area?.cityId ?? (districts.length === 1 ? districts[0] : undefined),
-          stateId: area?.stateId ?? (st.length === 1 ? st[0] : undefined),
+          districtId: area?.cityId ?? keepCity?.cityId ?? (districts.length === 1 ? districts[0] : undefined),
+          stateId: area?.stateId ?? keepCity?.stateId ?? (st.length === 1 ? st[0] : undefined),
         };
         if (next.areaId !== current.areaId || next.districtId !== current.districtId || next.stateId !== current.stateId || current.pincodeError) {
           onChange?.(next);
