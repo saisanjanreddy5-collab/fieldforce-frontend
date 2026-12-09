@@ -1,3 +1,6 @@
+import type { ExportColumn } from "./export-xlsx";
+import type { ExportLeadRow } from "../types/lead-export";
+
 export interface ImportMappableField {
   key: string;
   label: string;
@@ -32,6 +35,37 @@ export const IMPORT_MAPPABLE_FIELDS: ImportMappableField[] = [
   // Executive), it falls back to the normal round-robin assignment.
   { key: "assignedToEmail", label: "Call Center Executive (email)" },
 ];
+
+// The import template and the Leads Export share these columns - same names,
+// same order, from this one list - so an exported file can be edited and
+// imported straight back, and the two can never drift apart again.
+export const LEAD_TEMPLATE_COLUMNS: ExportColumn[] = IMPORT_MAPPABLE_FIELDS.map((f) => ({
+  header: f.label,
+  key: f.key,
+  width: f.key === "internalNotes" ? 30 : f.key === "assignedToEmail" ? 30 : undefined,
+}));
+
+// Export only: read-only details after the template columns. Import never
+// reads them (no field matches these headers), so they don't get in the way
+// of re-importing an exported file.
+export const LEAD_EXPORT_EXTRA_COLUMNS: ExportColumn[] = [
+  { header: "Lead #", key: "leadNumber" },
+  { header: "Stage", key: "status" },
+  { header: "FLC Handled By", key: "flcHandledBy", width: 22 },
+  { header: "SLC Handled By", key: "slcHandledBy", width: 22 },
+  { header: "Field Sales Executive", key: "fieldSalesExecutive", width: 24 },
+  { header: "Current Owner", key: "ownerName", width: 22 },
+  { header: "Current Owner Role", key: "ownerRole" },
+  { header: "Created", key: "createdAt", width: 20 },
+  { header: "Last updated", key: "updatedAt", width: 20 },
+  { header: "RM Remark", key: "rmRemark", width: 30 },
+  { header: "LG Remark", key: "lgRemark", width: 30 },
+];
+
+// One exported lead as a sheet row (the template's keys + the extra ones).
+export function leadExportSheetRow(l: ExportLeadRow): Record<string, unknown> {
+  return { ...l, assignedToEmail: l.callCenterExecutiveEmail ?? "" };
+}
 
 // Exact-match only (on a normalized header), not fuzzy substring matching -
 // a wrong auto-guess that silently imports phone numbers into the email

@@ -2,8 +2,14 @@ export interface ExportLeadRow {
   id: string;
   leadNumber: number;
   fullName: string;
+  contactName: string | null;
   phone: string | null;
+  altPhone: string | null;
   email: string | null;
+  pincode: string | null;
+  website: string | null;
+  // Only when the lead is with a Call Center Executive.
+  callCenterExecutiveEmail: string | null;
   companyName: string | null;
   category: string | null;
   status: string;
