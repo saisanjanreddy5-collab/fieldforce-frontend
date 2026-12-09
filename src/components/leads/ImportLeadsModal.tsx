@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { App, Button, Modal, Select, Spin, Steps, Typography, Upload } from "antd";
+import { Alert, App, Button, Modal, Select, Spin, Steps, Typography, Upload } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import type { UploadProps } from "antd";
 import * as leadApi from "../../api/lead-api";
 import type { BulkImportResult } from "../../api/lead-api";
 import { parseImportFile, type ParsedImportFile } from "../../utils/parse-import-file";
-import { IMPORT_MAPPABLE_FIELDS, LEAD_TEMPLATE_COLUMNS, resolveInitialMapping, saveMapping, type ColumnMapping } from "../../utils/lead-import-mapping";
+import { IMPORT_MAPPABLE_FIELDS, LEAD_TEMPLATE_COLUMNS, cleanImportedPincode, resolveInitialMapping, saveMapping, type ColumnMapping } from "../../utils/lead-import-mapping";
 import { exportToXlsx } from "../../utils/export-xlsx";
 import { errorMessageFrom } from "../../utils/api-error";
 
@@ -87,6 +87,16 @@ export function ImportLeadsModal({ open, onClose, onImported }: ImportLeadsModal
       return record;
     });
   };
+
+  // Rows whose Pincode cell isn't a 6-digit pincode - usually the wrong
+  // column picked for Pincode. Shown on the review step, before importing.
+  const badPincodes = (() => {
+    const header = mapping.pincode;
+    if (!parsed || !header) return { count: 0, example: "" };
+    const index = parsed.headers.indexOf(header);
+    const bad = parsed.rows.map((r) => r[index]?.trim() ?? "").filter((v) => v && !/^\d{6}$/.test(cleanImportedPincode(v)));
+    return { count: bad.length, example: bad[0] ?? "" };
+  })();
 
   const handleImport = async () => {
     setImporting(true);
@@ -262,6 +272,15 @@ export function ImportLeadsModal({ open, onClose, onImported }: ImportLeadsModal
             assigned to (blank, or an email that doesn't match an active Call Center Executive, falls back to the
             normal round robin).
           </Text>
+          {badPincodes.count > 0 && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginTop: 12 }}
+              title={`${badPincodes.count} of ${parsed.rows.length} row${parsed.rows.length === 1 ? "" : "s"} don't have a 6-digit pincode`}
+              description={`e.g. "${badPincodes.example}" from the column "${mapping.pincode}". If that's the wrong column, go Back and pick the right one for Pincode - otherwise those rows won't be imported.`}
+            />
+          )}
           <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 4 }}>
             {IMPORT_MAPPABLE_FIELDS.filter((f) => mapping[f.key]).map((f) => (
               <Text key={f.key} style={{ fontSize: 13 }}>
