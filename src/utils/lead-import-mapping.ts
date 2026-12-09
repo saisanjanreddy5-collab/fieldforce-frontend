@@ -67,6 +67,12 @@ export function leadExportSheetRow(l: ExportLeadRow): Record<string, unknown> {
   return { ...l, assignedToEmail: l.callCenterExecutiveEmail ?? "" };
 }
 
+// Same clean-up the server does on import: "560 048" -> "560048",
+// "560048.0" (Excel number cell) -> "560048".
+export function cleanImportedPincode(value: string): string {
+  return value.replace(/\s+/g, "").replace(/^(\d{6})\.0+$/, "$1");
+}
+
 // Exact-match only (on a normalized header), not fuzzy substring matching -
 // a wrong auto-guess that silently imports phone numbers into the email
 // column is worse than leaving a field unmapped for the person to pick by
