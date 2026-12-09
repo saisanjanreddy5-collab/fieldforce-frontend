@@ -5,7 +5,7 @@ import type { UploadProps } from "antd";
 import * as leadApi from "../../api/lead-api";
 import type { BulkImportResult } from "../../api/lead-api";
 import { parseImportFile, type ParsedImportFile } from "../../utils/parse-import-file";
-import { IMPORT_MAPPABLE_FIELDS, resolveInitialMapping, saveMapping, type ColumnMapping } from "../../utils/lead-import-mapping";
+import { IMPORT_MAPPABLE_FIELDS, LEAD_TEMPLATE_COLUMNS, resolveInitialMapping, saveMapping, type ColumnMapping } from "../../utils/lead-import-mapping";
 import { exportToXlsx } from "../../utils/export-xlsx";
 import { errorMessageFrom } from "../../utils/api-error";
 
@@ -116,12 +116,8 @@ export function ImportLeadsModal({ open, onClose, onImported }: ImportLeadsModal
   };
 
   const handleDownloadTemplate = () => {
-    exportToXlsx(
-      "Leads",
-      IMPORT_MAPPABLE_FIELDS.map((f) => ({ header: f.label, key: f.key })),
-      [],
-      "lead-import-template"
-    );
+    // The same columns the Leads Export starts with.
+    exportToXlsx("Leads", LEAD_TEMPLATE_COLUMNS, [], "lead-import-template");
   };
 
   const uploadProps: UploadProps = {

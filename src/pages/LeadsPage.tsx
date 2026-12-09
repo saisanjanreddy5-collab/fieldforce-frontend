@@ -19,6 +19,7 @@ import { ArchivedLeadsModal } from "../components/leads/ArchivedLeadsModal";
 import { exportMultiSheetXlsx } from "../utils/export-xlsx";
 import { appTokens } from "../utils/design-system";
 import { errorMessageFrom } from "../utils/api-error";
+import { LEAD_EXPORT_EXTRA_COLUMNS, LEAD_TEMPLATE_COLUMNS, leadExportSheetRow } from "../utils/lead-import-mapping";
 import { LEAD_TOPICS, useLiveRefresh } from "../hooks/use-live-refresh";
 
 const { useBreakpoint } = Grid;
@@ -331,29 +332,10 @@ export default function LeadsPage() {
         [
           {
             name: "Leads",
-            columns: [
-              { header: "Lead #", key: "leadNumber" },
-              { header: "Name", key: "fullName" },
-              { header: "Phone", key: "phone" },
-              { header: "Email", key: "email" },
-              { header: "Company", key: "companyName" },
-              { header: "Category", key: "category" },
-              { header: "Stage", key: "status" },
-              { header: "FLC Handled By", key: "flcHandledBy", width: 22 },
-              { header: "SLC Handled By", key: "slcHandledBy", width: 22 },
-              { header: "Field Sales Executive", key: "fieldSalesExecutive", width: 24 },
-              { header: "Current Owner", key: "ownerName", width: 22 },
-              { header: "Current Owner Role", key: "ownerRole" },
-              { header: "Territory", key: "territory" },
-              { header: "Source", key: "source" },
-              { header: "Expected value", key: "expectedValue" },
-              { header: "Created", key: "createdAt", width: 20 },
-              { header: "Last updated", key: "updatedAt", width: 20 },
-              { header: "Internal Notes", key: "internalNotes", width: 30 },
-              { header: "RM Remark", key: "rmRemark", width: 30 },
-              { header: "LG Remark", key: "lgRemark", width: 30 },
-            ],
-            rows: exportLeadRows.map((l) => ({ ...l })),
+            // Same columns as the import template first (same names and
+            // order), then the export-only details.
+            columns: [...LEAD_TEMPLATE_COLUMNS, ...LEAD_EXPORT_EXTRA_COLUMNS],
+            rows: exportLeadRows.map(leadExportSheetRow),
           },
           {
             name: "History & Remarks",
